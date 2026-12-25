@@ -58,6 +58,8 @@ class Options {
     this.maxBumps = 2,
     this.travel = const TravelTimes(),
     this.rules,
+    this.bufferSlots = 0,
+    this.homePlace,
     this.recordChoices = false,
   });
 
@@ -70,6 +72,13 @@ class Options {
 
   /// The user's slot rules. Without them waking hours are 07:00 to 22:00.
   final SlotRules? rules;
+
+  /// Whole empty slots kept between neighbouring items, from `buffer_min`.
+  final int bufferSlots;
+
+  /// Where each day starts. The first item of a day leaves room to get there
+  /// from here. Null turns the rule off.
+  final int? homePlace;
 
   /// Keep, for each placed chunk, the candidates the chooser saw and which it
   /// picked, so the user's accepts and rejects can teach the scorer.
@@ -443,7 +452,7 @@ class _Planner {
       var done = false;
       for (var c = remaining; c >= 1; c--) {
         final part = task.copyWith(slots: c);
-        var starts = candidateStarts(part, w, minStart: cursor, times: options.travel, rules: options.rules);
+        var starts = candidateStarts(part, w, minStart: cursor, times: options.travel, rules: options.rules, bufferSlots: options.bufferSlots, homePlace: options.homePlace);
         if (strict && options.rules != null) {
           starts = [
             for (final s in starts)

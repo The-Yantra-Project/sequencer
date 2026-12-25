@@ -105,6 +105,15 @@ class SlotRules {
   final int firstWeekday;
 
   /// The cell of a slot index counted from the start of the week.
+  /// The first slot of the day that is not hard blocked, so after a sleep
+  /// block. A day that is blocked throughout starts at its end.
+  int dayStartSlot(int day) {
+    for (var i = 0; i < slotsPerDay; i++) {
+      if (!cell(day * slotsPerDay + i).isHardBlocked) return i;
+    }
+    return slotsPerDay;
+  }
+
   SlotCell cell(int slot) => grid[(firstWeekday - 1 + slot ~/ slotsPerDay) % 7][slot % slotsPerDay];
 
   static bool _matches(SlotCell c, List<String> contexts) => contexts.any(c.contexts.contains);

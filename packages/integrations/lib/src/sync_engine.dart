@@ -12,6 +12,9 @@ class PullReport {
   int events = 0;
   int adopted = 0;
   int movedByUser = 0;
+
+  /// Owned blocks whose length was changed in Google, so the task's `dur:` was.
+  int resizedByUser = 0;
   int dropped = 0;
   int fullReads = 0;
   final List<String> failures = [];
@@ -209,7 +212,17 @@ class SyncEngine {
         now: now,
       );
     }
-    final task = await _tasks.get(p.taskId);
+    // A block stretched or shrunk in Google says how long the task takes, so
+    // `dur:` follows the blocks instead of the planner placing the task again.
+    var task = await _tasks.get(p.taskId);
+    if (task != null && slots != p.slots) {
+      final live = (await _placements.forTask(p.taskId)).where(
+        (r) => r.state == PlacementState.scheduled || r.state == PlacementState.proposed,
+      );
+      final total = live.fold<int>(0, (a, r) => a + r.slots);
+      task = await _tasks.update(p.taskId, task.todo.withTag('dur', '${total * workMin}m').toLine());
+      report.resizedByUser++;
+    }
     final updated = (await _placements.byEventId(e.id))!;
     if (task != null) await _events.setSig(e.id, e.calendarId, signature(taskDraft(task.todo, updated)));
   }

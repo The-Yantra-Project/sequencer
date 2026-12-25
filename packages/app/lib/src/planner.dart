@@ -100,6 +100,8 @@ PlanContext prepareContext(PlanInput input) {
       now: nowSlot,
       travel: input.travel,
       rules: SlotRules(compileSlots(settings.slots), firstWeekday: grid.firstWeekday),
+      bufferSlots: (settings.bufferMin + slotMin - 1) ~/ slotMin,
+      homePlace: settings.places.isEmpty ? null : 0,
       recordChoices: input.recordChoices,
     ),
     nowSlot,
@@ -155,7 +157,7 @@ EditCandidates? editCandidates(
     }
   }
   final part = item.task.copyWith(slots: slots, dueDay: nDays - 1);
-  final starts = candidateStarts(part, world, times: ctx.options.travel, rules: ctx.options.rules);
+  final starts = candidateStarts(part, world, times: ctx.options.travel, rules: ctx.options.rules, bufferSlots: ctx.options.bufferSlots, homePlace: ctx.options.homePlace);
   if (!starts.contains(chosenSlot)) {
     starts
       ..add(chosenSlot)
@@ -185,7 +187,7 @@ PlanResult planWeek(PlanInput input) {
   final outside = ctx.outsideWeek;
   final proposal = schedule(items: items, fixed: fixed, chooser: input.chooser, options: ctx.options);
 
-  final blocks = planTravel(proposal, input.travel);
+  final blocks = planTravel(proposal, input.travel, homePlace: ctx.options.homePlace, rules: ctx.options.rules);
   final travel = [for (final b in blocks) _travel(grid, b)];
   final before = [
     for (final r in input.storedTravel)

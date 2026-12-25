@@ -30,6 +30,7 @@ void main() {
         weekStart: 'sunday',
         bufferMin: 10,
         maxChunksPerDay: 3,
+        syncIntervalMin: 30,
         mode: SchedulerMode.algorithm,
         learn: false,
         switchBackOnRejection: false,
@@ -62,6 +63,7 @@ void main() {
       expect(b.timeZone, 'Europe/London');
       expect(b.weekStart, 'sunday');
       expect((b.bufferMin, b.maxChunksPerDay), (10, 3));
+      expect(b.syncIntervalMin, 30);
       expect(b.mode, SchedulerMode.algorithm);
       expect((b.learn, b.switchBackOnRejection, b.rejectionLimit, b.rejectionWindow), (false, false, 0.75, 20));
       expect((b.askFeedback, b.maxQuestionsPerWeek, b.retryModelAfterDays), (false, 5, 30));
@@ -129,6 +131,8 @@ rejection_window = 1
 ask_feedback = "sometimes"
 retry_model_after_days = -3
 max_questions_per_week = 99
+[calendars]
+sync_interval_min = 5000
 [travel]
 provider = "bing"
 default_mode = "rocket"
@@ -140,7 +144,7 @@ osm_geocoding_url = "not a url"
       expect(paths, containsAll([
         'time.time_zone', 'time.week_start', 'scheduling.buffer_min', 'scheduling.max_chunks_per_day',
         'scheduler.mode', 'scheduler.learn', 'scheduler.rejection_limit', 'scheduler.rejection_window', 'scheduler.ask_feedback', 'scheduler.retry_model_after_days', 'scheduler.max_questions_per_week',
-        'travel.provider', 'travel.default_mode', 'travel.ask_over_min', 'travel.osm_routing_url', 'travel.osm_geocoding_url',
+        'calendars.sync_interval_min', 'travel.provider', 'travel.default_mode', 'travel.ask_over_min', 'travel.osm_routing_url', 'travel.osm_geocoding_url',
       ]));
       final s = r.settings;
       final d = Settings.defaults();
@@ -148,6 +152,7 @@ osm_geocoding_url = "not a url"
       expect(s.weekStart, 'monday');
       expect(s.bufferMin, d.bufferMin);
       expect(s.maxChunksPerDay, d.maxChunksPerDay);
+      expect(s.syncIntervalMin, d.syncIntervalMin);
       expect(s.mode, d.mode);
       expect(s.learn, d.learn);
       expect(s.rejectionLimit, d.rejectionLimit);

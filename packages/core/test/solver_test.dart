@@ -173,7 +173,7 @@ void main() {
           expect(events, isNull, reason: '${item.id} was not chosen');
           continue;
         }
-        expect(events, isNotNull, reason: '${item.id}');
+        expect(events, isNotNull, reason: item.id);
         expect({for (final e in events!) e.chunk}, item.placed.toSet(), reason: '${item.id} chunks');
         for (final e in events) {
           expect(e.rows.length, e.starts.length);

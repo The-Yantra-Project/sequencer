@@ -154,13 +154,18 @@ class World {
 /// due day, overlaps nothing, and leaves enough travel time to the items just
 /// before and after it on the same day. With [rules] the hard slot rules decide
 /// what is allowed, and a task never crosses midnight. Without them, waking
-/// hours are 07:00 to 22:00.
+/// hours are 07:00 to 22:00. [bufferSlots] extra empty slots are kept next to
+/// any neighbour on the same day, on top of the travel gap. With [rules] and
+/// [homePlace], the first item of a day also leaves room to travel from home
+/// after the day starts.
 List<int> candidateStarts(
   Task task,
   World world, {
   int minStart = 0,
   TravelTimes times = const TravelTimes(),
   SlotRules? rules,
+  int bufferSlots = 0,
+  int? homePlace,
 }) {
   final cum = List.filled(nSlots + 1, 0);
   for (var i = 0; i < nSlots; i++) {
@@ -189,9 +194,13 @@ List<int> candidateStarts(
     final day = s ~/ slotsPerDay;
     final nearP = p >= 0 && p ~/ slotsPerDay == day;
     final nearQ = q < nSlots && q ~/ slotsPerDay == day;
-    final needP = nearP ? times.slots(world.placeAt[p], task.place, task.mode) : 0;
-    final needQ = nearQ ? times.slots(task.place, world.placeAt[q], world.modeAt[q]) : 0;
-    final bad = (nearP && s - 1 - p < needP) || (nearQ && q - end < needQ);
+    final needP = nearP ? times.slots(world.placeAt[p], task.place, task.mode) + bufferSlots : 0;
+    final needQ = nearQ ? times.slots(task.place, world.placeAt[q], world.modeAt[q]) + bufferSlots : 0;
+    final leave = rules != null && homePlace != null && !nearP
+        ? times.slots(homePlace, task.place, task.mode)
+        : 0;
+    final badLeave = leave > 0 && s % slotsPerDay - rules!.dayStartSlot(day) < leave;
+    final bad = badLeave || (nearP && s - 1 - p < needP) || (nearQ && q - end < needQ);
     if (!bad) out.add(s);
   }
   return out;

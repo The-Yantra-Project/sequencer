@@ -19,7 +19,7 @@ A personal planner that places tasks on Google Calendar around events the user c
 
 ## 2. Layers
 
-Dependencies point downward only. The scheduler core has no Flutter or I/O imports, so it is testable with plain `dart test` and portable.
+Dependencies point downward only. The scheduler core has no Flutter or I/O imports, so it is testable with plain `dart test` and portable. A test that needs two sibling packages lives in the higher one: the sync tests are in `packages/app/test`, because they use `PlanningService` and the Calendar sync together.
 
 ```
 ui/            Flutter screens, view models (state management)
@@ -29,13 +29,13 @@ data/          drift (SQLite), settings storage, secure key storage
 integrations/  google_calendar, travel providers (google, osm, estimate)
 ```
 
-Suggested packages (Dart workspace):
+Packages (each has its own pubspec; they depend on each other by path):
 
 ```
-packages/core            todotxt parser/serializer, domain types, solver, scorer interface, diff
-packages/scorer          feature extraction, linear/MLP scorer, online learning
+packages/core            todotxt parser/serializer, domain types, settings, solver, travel blocks,
+                         feature extraction, linear scorer with online learning, diff
 packages/data            drift schema, repositories, settings
-packages/app             planning use cases: PlanningService, WeekGrid, time zones
+packages/app             planning use cases: PlanningService, PreviewSession, WeekGrid, time zones
 packages/integrations    Google Calendar sync, travel times from OpenStreetMap or Google Maps
 apps/sequencer           Flutter app (Linux, Android and browser builds)
 tools/train              Python (uv) synthetic data and training, exports weights.json
@@ -138,7 +138,7 @@ time_zone = "device"             # or a name such as Europe/London
 week_start = "monday"            # monday | sunday | saturday
 
 [scheduling]
-buffer_min = 0                   # the 5 min break is already inside each 30 min slot
+buffer_min = 0                   # extra empty time kept beside any neighbour on the same day, rounded up to whole 30 min slots; the 5 min break is already inside each slot
 max_chunks_per_day = 2
 
 [scheduler]
@@ -183,6 +183,7 @@ contexts = ["home"]
 [calendars]
 read = ["*"]
 write = "primary"
+sync_interval_min = 15           # while the app is open; 0 = only when asked
 
 [context_kinds]                  # which kind of work a context means
 deep = "deep"

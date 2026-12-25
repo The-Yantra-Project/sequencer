@@ -64,8 +64,13 @@ class TravelTimes {
   final Map<TravelKey, TravelRule> rules;
   final int askOverMinutes;
 
-  int _raw(TravelKey k) =>
-      minutes[k] ?? defaultTravelSlots[k.from][k.to] * _slotMinutes;
+  int _raw(TravelKey k) {
+    final known = minutes[k];
+    if (known != null) return known;
+    final n = defaultTravelSlots.length;
+    final slots = k.from < n && k.to < n ? defaultTravelSlots[k.from][k.to] : 2;
+    return slots * _slotMinutes;
+  }
 
   /// Minutes to reserve for the trip, after any user rule. Zero for the same
   /// place.

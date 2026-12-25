@@ -320,6 +320,33 @@ class _GoogleSectionState extends State<_GoogleSection> {
             ),
           ),
         const SizedBox(height: 12),
+        Text('Sync while the app is open', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (label, minutes) in const [
+              ('Only when I ask', 0),
+              ('5 min', 5),
+              ('15 min', 15),
+              ('30 min', 30),
+              ('1 hour', 60),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: c.settings.syncIntervalMin == minutes,
+                onSelected: (_) => c.saveSettings(c.settings.copyWith(syncIntervalMin: minutes)),
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            'It also syncs when you come back to the app. A closed app does not sync.',
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+        ),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,

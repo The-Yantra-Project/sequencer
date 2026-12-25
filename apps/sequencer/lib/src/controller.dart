@@ -160,6 +160,7 @@ class AppController extends ChangeNotifier {
       connection = await env.connection.state();
       placeLocated = {for (final p in await env.places.all()) p.name: p.row.lat != null};
       lastSync ??= await env.appState.getTime(_lastSyncKey);
+      _restartSyncTimer();
     } on Object catch (e) {
       error = '$e';
     } finally {
@@ -468,6 +469,35 @@ class AppController extends ChangeNotifier {
       return 'Could not reach Google. Check your connection and try again.';
     }
     return '$e';
+  }
+
+  Timer? _syncTimer;
+  int _syncTimerEvery = 0;
+
+  /// Syncs every `sync_interval_min` minutes while the app is open and signed
+  /// in. It is rebuilt only when that interval, or being signed in, changes.
+  void _restartSyncTimer() {
+    final every = connection.signedIn ? settings.syncIntervalMin : 0;
+    if (every == _syncTimerEvery) return;
+    _syncTimer?.cancel();
+    _syncTimerEvery = every;
+    _syncTimer = every == 0 ? null : Timer.periodic(Duration(minutes: every), (_) => syncNow());
+  }
+
+  /// Syncs when the app comes back to the front, unless one ran recently.
+  /// Quietly does nothing when signed out or when automatic sync is off.
+  Future<void> syncIfDue() async {
+    final every = settings.syncIntervalMin;
+    if (!connection.signedIn || every == 0) return;
+    final last = lastSync;
+    if (last != null && env.now().difference(last) < Duration(minutes: every)) return;
+    await syncNow();
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    super.dispose();
   }
 
   /// Reads the calendar, learns from times the user chose, and writes the

@@ -1,9 +1,14 @@
 /// Travel blocks between consecutive items in different places.
 library;
 
+import 'grid.dart';
 import 'sim.dart';
+import 'slot_rules.dart';
 import 'solver.dart';
 import 'travel.dart';
+
+/// The id of the start of the day in a [TravelBlock]'s `fromId`.
+const String homeId = 'home';
 
 /// A trip to place on the calendar.
 ///
@@ -53,8 +58,15 @@ class _Segment {
 ///
 /// Fixed events are the occupied slots of the proposal's world that no item
 /// uses; each contiguous run at one place is one event. A trip is skipped
-/// when the user's rule for that pair is "none".
-List<TravelBlock> planTravel(Proposal proposal, TravelTimes times) {
+/// when the user's rule for that pair is "none". With [homePlace], the first
+/// item of each day also gets a trip from there, which is infeasible when it
+/// would start before the day does (see [SlotRules.dayStartSlot]).
+List<TravelBlock> planTravel(
+  Proposal proposal,
+  TravelTimes times, {
+  int? homePlace,
+  SlotRules? rules,
+}) {
   final owned = List<bool>.filled(nSlots, false);
   final segments = <_Segment>[];
   for (final item in proposal.items) {
@@ -86,6 +98,25 @@ List<TravelBlock> planTravel(Proposal proposal, TravelTimes times) {
   segments.sort((a, b) => a.start.compareTo(b.start));
 
   final blocks = <TravelBlock>[];
+  if (homePlace != null) {
+    final seen = <int>{};
+    for (final b in segments) {
+      final day = b.start ~/ slotsPerDay;
+      if (!seen.add(day) || b.place == homePlace) continue;
+      final slots = times.slots(homePlace, b.place, b.mode);
+      if (slots == 0) continue;
+      final dayStart = day * slotsPerDay + (rules?.dayStartSlot(day) ?? 0);
+      blocks.add(TravelBlock(
+        fromId: homeId,
+        toId: b.id,
+        chunk: Chunk(b.start - slots, slots),
+        minutes: times.effectiveMinutes(homePlace, b.place, b.mode),
+        mode: b.mode,
+        source: times.sourceOf(homePlace, b.place, b.mode),
+        infeasible: b.start - slots < dayStart,
+      ));
+    }
+  }
   for (var i = 0; i + 1 < segments.length; i++) {
     final a = segments[i];
     final b = segments[i + 1];
