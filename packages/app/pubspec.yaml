@@ -1,0 +1,19 @@
+name: sequencer_app
+description: Use cases that plan the week from stored tasks, settings and calendar events.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  drift: ^2.28.0
+  sequencer_core:
+    path: ../core
+  sequencer_data:
+    path: ../data
+
+dev_dependencies:
+  lints: ^6.0.0
+  sqlite3: ^3.0.0
+  test: ^1.25.6

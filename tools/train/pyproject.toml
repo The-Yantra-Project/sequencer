@@ -1,0 +1,25 @@
+[project]
+name = "sequencer-train"
+version = "0.1.0"
+description = "Training pipeline for the Sequencer slot scorer"
+readme = "README.md"
+authors = [
+    { name = "Apoorva Kashyap", email = "apoorvakashyap54@gmail.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "numpy>=2.5.5",
+]
+
+[project.scripts]
+sequencer-train = "sequencer_train.cli:main"
+sequencer-fixtures = "sequencer_train.fixtures:main"
+
+[build-system]
+requires = ["uv_build>=0.13.14,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

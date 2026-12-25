@@ -1,0 +1,23 @@
+name: sequencer_integrations
+description: Google Calendar sync for Sequencer.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  crypto: ^3.0.0
+  drift: ^2.28.0
+  http: ^1.2.0
+  sequencer_core:
+    path: ../core
+  sequencer_data:
+    path: ../data
+
+dev_dependencies:
+  lints: ^6.0.0
+  sequencer_app:
+    path: ../app
+  sqlite3: ^3.0.0
+  test: ^1.25.6
