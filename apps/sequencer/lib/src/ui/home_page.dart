@@ -5,6 +5,7 @@ import 'format.dart';
 import 'preview_page.dart';
 import 'queue_page.dart';
 import 'settings_page.dart';
+import 'theme.dart';
 import 'week_page.dart';
 
 String _syncLabel(AppController c) {
@@ -46,6 +47,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final c = AppScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
     const pages = [WeekPage(), QueuePage(), SettingsPage()];
     const destinations = [
       (Icons.calendar_view_week, 'Week'),
@@ -56,43 +58,96 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final queued = c.queue.length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sequencer'),
+        titleSpacing: 16,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            color: scheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.view_agenda_outlined,
+                  size: 15,
+                  color: scheme.onPrimary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text('Sequencer'),
+            ],
+          ),
+        ),
         actions: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: Text(
-                _syncLabel(c),
-                style: Theme.of(context).textTheme.labelMedium,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Tooltip(
+              message: c.connection.signedIn
+                  ? 'Sync now'
+                  : 'Sign in to sync your calendar',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: c.syncing || c.signingIn
+                    ? null
+                    : c.connection.signedIn
+                    ? c.syncNow
+                    : () => setState(() => _index = 2),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (c.syncing || c.signingIn)
+                        const SizedBox(
+                          width: 10,
+                          height: 10,
+                          child: CircularProgressIndicator(strokeWidth: 1.5),
+                        )
+                      else
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: !c.connection.signedIn
+                                ? scheme.outline
+                                : c.syncError != null
+                                ? scheme.error
+                                : const Color(0xFF10B981),
+                          ),
+                        ),
+                      const SizedBox(width: 7),
+                      Text(_syncLabel(c), style: mono(context, size: 11)),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-          if (c.syncing || c.signingIn)
-            const Padding(
-              padding: EdgeInsets.all(14),
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          else
-            IconButton(
-              tooltip: c.connection.signedIn
-                  ? 'Sync now'
-                  : 'Sign in to sync your calendar',
-              icon: Icon(
-                c.connection.signedIn ? Icons.sync : Icons.sync_disabled,
-              ),
-              onPressed: c.connection.signedIn
-                  ? c.syncNow
-                  : () => setState(() => _index = 2),
-            ),
         ],
       ),
       body: Row(
         children: [
-          if (wide)
+          if (wide) ...[
             NavigationRail(
               selectedIndex: _index,
               onDestinationSelected: (i) => setState(() => _index = i),
@@ -100,11 +155,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               destinations: [
                 for (final (icon, label) in destinations)
                   NavigationRailDestination(
-                    icon: Icon(icon),
+                    icon: label == 'Queue' && queued > 0
+                        ? Badge(label: Text('$queued'), child: Icon(icon))
+                        : Icon(icon),
                     label: Text(label),
                   ),
               ],
             ),
+            VerticalDivider(
+              width: 1,
+              color: scheme.outlineVariant.withValues(alpha: 0.7),
+            ),
+          ],
           Expanded(child: pages[_index]),
         ],
       ),
@@ -115,7 +177,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onDestinationSelected: (i) => setState(() => _index = i),
               destinations: [
                 for (final (icon, label) in destinations)
-                  NavigationDestination(icon: Icon(icon), label: label),
+                  NavigationDestination(
+                    icon: label == 'Queue' && queued > 0
+                        ? Badge(label: Text('$queued'), child: Icon(icon))
+                        : Icon(icon),
+                    label: label,
+                  ),
               ],
             ),
       floatingActionButton: queued == 0 || _index == 2

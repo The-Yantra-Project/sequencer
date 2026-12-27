@@ -50,7 +50,15 @@ class CompactWeek extends StatelessWidget {
                       label:
                           '${longDayLabel(DateTime(d.year, d.month, d.day))}, ${week.blocks.where((b) => b.date == d).length} items',
                       child: Container(
-                        color: d == selected ? s.secondaryContainer : null,
+                        decoration: BoxDecoration(
+                          color: d == selected ? s.primaryContainer : null,
+                          borderRadius: BorderRadius.circular(10),
+                          border: d == selected
+                              ? Border.all(
+                                  color: s.primary.withValues(alpha: 0.45),
+                                )
+                              : null,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Column(
                           children: [
@@ -87,12 +95,12 @@ class CompactWeek extends StatelessWidget {
             ],
           ),
           Container(
-            margin: const EdgeInsets.only(top: 4),
+            margin: const EdgeInsets.only(top: 6),
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: s.outlineVariant),
-                bottom: BorderSide(color: s.outlineVariant),
-              ),
+              color: s.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: s.outlineVariant),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,7 +135,7 @@ class CompactWeek extends StatelessWidget {
                         height: hours * hourHeight,
                         decoration: BoxDecoration(
                           color: d == selected
-                              ? s.secondaryContainer.withValues(alpha: 0.4)
+                              ? s.primaryContainer.withValues(alpha: 0.55)
                               : null,
                           border: Border(
                             left: BorderSide(color: s.outlineVariant),
@@ -149,7 +157,7 @@ class CompactWeek extends StatelessWidget {
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
                                     color: blockFill(s, b.kind),
-                                    borderRadius: BorderRadius.circular(2),
+                                    borderRadius: BorderRadius.circular(4),
                                     border: Border(
                                       left: BorderSide(
                                         color: blockEdge(s, b.kind),

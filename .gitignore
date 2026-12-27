@@ -314,3 +314,6 @@ fabric.properties
 
 # Google OAuth client files downloaded from Cloud Console; paste the ID in Settings instead
 client_secret*.json
+
+# Some other files
+sequencer_android_linux_desktop_ui_redesign.html

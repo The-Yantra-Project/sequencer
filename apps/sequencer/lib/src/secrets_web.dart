@@ -9,8 +9,9 @@ import 'secrets.dart';
 class BrowserSecretStore implements SecretStore {
   const BrowserSecretStore();
 
-  web.Storage _for(String key) =>
-      key == SecretTokenStore.key ? web.window.sessionStorage : web.window.localStorage;
+  web.Storage _for(String key) => key == SecretTokenStore.key
+      ? web.window.sessionStorage
+      : web.window.localStorage;
 
   static String _name(String key) => 'sequencer.$key';
 
@@ -18,7 +19,8 @@ class BrowserSecretStore implements SecretStore {
   Future<String?> read(String key) async => _for(key).getItem(_name(key));
 
   @override
-  Future<void> write(String key, String value) async => _for(key).setItem(_name(key), value);
+  Future<void> write(String key, String value) async =>
+      _for(key).setItem(_name(key), value);
 
   @override
   Future<void> delete(String key) async => _for(key).removeItem(_name(key));

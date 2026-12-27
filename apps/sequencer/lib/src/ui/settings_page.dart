@@ -7,15 +7,216 @@ import 'format.dart';
 import 'kinds_page.dart';
 import 'places_page.dart';
 import 'slots_page.dart';
+import 'theme.dart';
 
-class SettingsPage extends StatefulWidget {
+class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  Widget build(BuildContext context) {
+    final c = AppScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final s = c.settings;
+    final gate = c.gate;
+    Widget group(List<Widget> rows) => Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const SectionLabel('Your week'),
+            group([
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _NavTile(
+                    icon: Icons.schedule,
+                    title: 'Time slots',
+                    subtitle:
+                        '${s.slots.length} ${s.slots.length == 1 ? 'slot' : 'slots'}: ${s.slots.map((x) => x.name).take(3).join(', ')}',
+                    page: const SlotsPage(),
+                  ),
+                  if (s.slots.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: scheme.surface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: scheme.outlineVariant
+                                .withValues(alpha: 0.7),
+                          ),
+                        ),
+                        child: SizedBox(
+                          height: 44,
+                          width: double.infinity,
+                          child: FittedBox(
+                            fit: BoxFit.fill,
+                            child: SizedBox(
+                              width: 320,
+                              child: SlotsPreview(slots: s.slots),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              _NavTile(
+                icon: Icons.place_outlined,
+                title: 'Places and travel',
+                subtitle: placesSummary(s),
+                page: const PlacesPage(),
+              ),
+              _NavTile(
+                icon: Icons.category_outlined,
+                title: 'Kinds of work',
+                subtitle: kindsSummary(s),
+                page: const KindsPage(),
+              ),
+            ]),
+            const SizedBox(height: 24),
+            const SectionLabel('Scheduler'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SegmentedButton<SchedulerMode>(
+                      segments: const [
+                        ButtonSegment(
+                          value: SchedulerMode.algorithm,
+                          label: Text('Algorithm'),
+                        ),
+                        ButtonSegment(
+                          value: SchedulerMode.decisionModel,
+                          label: Text('Decision model'),
+                        ),
+                      ],
+                      selected: {s.mode},
+                      onSelectionChanged: (v) =>
+                          c.saveSettings(s.copyWith(mode: v.first)),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      s.mode == SchedulerMode.algorithm
+                          ? 'Tasks go in the earliest slot that breaks none of your rules, most important first.'
+                          : 'A small model on this device picks among the slots that break none of your rules, and learns from what you accept and choose.',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                    if (gate != null && gate.switchedOff)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: scheme.tertiaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Switched to the algorithm for now',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            Text(
+                              'You rejected ${gate.rejected} of your last ${gate.total} proposals from the model.'
+                              '${gate.retryAt == null ? '' : ' It is tried again on ${dayLabel(c.wall(gate.retryAt!))}, or whenever you choose.'}'
+                              ' It then gets ${s.rejectionWindow} new proposals before it can be switched off again.',
+                            ),
+                            const SizedBox(height: 8),
+                            FilledButton(
+                              onPressed: c.tryModelAgain,
+                              child: const Text('Try the model again'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Learn from my choices'),
+                      subtitle: const Text(
+                        'Adjusts the model on this device. Nothing leaves it.',
+                      ),
+                      value: s.learn,
+                      onChanged: (v) => c.saveSettings(s.copyWith(learn: v)),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Switch back to the algorithm when I reject most proposals',
+                      ),
+                      value: s.switchBackOnRejection,
+                      onChanged: (v) =>
+                          c.saveSettings(s.copyWith(switchBackOnRejection: v)),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Sometimes ask which time I would have preferred',
+                      ),
+                      subtitle: Text(
+                        'After a rejection, at most ${s.maxQuestionsPerWeek} a week. You can always skip it.',
+                      ),
+                      value: s.askFeedback,
+                      onChanged: (v) =>
+                          c.saveSettings(s.copyWith(askFeedback: v)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            const SectionLabel('Account'),
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(14),
+                child: _GoogleSection(),
+              ),
+            ),
+            const SizedBox(height: 24),
+            const SectionLabel('Advanced'),
+            group([
+              const _NavTile(
+                icon: Icons.code,
+                title: 'All settings (TOML)',
+                subtitle: 'Edit the raw local configuration',
+                page: ConfigPage(),
+              ),
+            ]),
+            const SizedBox(height: 72),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+/// The whole settings document as TOML, for editing by hand.
+class ConfigPage extends StatefulWidget {
+  const ConfigPage({super.key});
+
+  @override
+  State<ConfigPage> createState() => _ConfigPageState();
+}
+
+class _ConfigPageState extends State<ConfigPage> {
   TextEditingController? _toml;
   String? _loaded;
   String? _tomlError;
@@ -43,156 +244,59 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final c = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final s = c.settings;
-    final text = settingsToToml(s);
+    final text = settingsToToml(c.settings);
     if (_loaded != text) {
       _loaded = text;
       _toml ??= TextEditingController();
       _toml!.text = text;
     }
-    final gate = c.gate;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const _GoogleSection(),
-        const Divider(height: 32),
-        Text('Your week', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        _NavTile(icon: Icons.schedule, title: 'Time slots', subtitle: '${s.slots.length} ${s.slots.length == 1 ? 'slot' : 'slots'}: ${s.slots.map((x) => x.name).take(3).join(', ')}', page: const SlotsPage()),
-        _NavTile(icon: Icons.place_outlined, title: 'Places and travel', subtitle: placesSummary(s), page: const PlacesPage()),
-        _NavTile(icon: Icons.category_outlined, title: 'Kinds of work', subtitle: kindsSummary(s), page: const KindsPage()),
-        const Divider(height: 32),
-        Text('Scheduler', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        SegmentedButton<SchedulerMode>(
-          segments: const [
-            ButtonSegment(
-              value: SchedulerMode.algorithm,
-              label: Text('Algorithm'),
+    return Scaffold(
+      appBar: AppBar(title: const Text('All settings')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            'Time slots, places, travel and calendars live in one TOML document. Edit it here, then save. A mistake never replaces your settings.',
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _toml,
+            maxLines: 18,
+            minLines: 8,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              labelText: 'Settings (TOML)',
             ),
-            ButtonSegment(
-              value: SchedulerMode.decisionModel,
-              label: Text('Decision model'),
-            ),
-          ],
-          selected: {s.mode},
-          onSelectionChanged: (v) => c.saveSettings(s.copyWith(mode: v.first)),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          s.mode == SchedulerMode.algorithm
-              ? 'Tasks go in the earliest slot that breaks none of your rules, most important first.'
-              : 'A small model on this device picks among the slots that break none of your rules, and learns from what you accept and choose.',
-          style: TextStyle(color: scheme.onSurfaceVariant),
-        ),
-        if (gate != null && gate.switchedOff)
-          Card(
-            margin: const EdgeInsets.only(top: 12),
-            color: scheme.tertiaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Switched to the algorithm for now',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  Text(
-                    'You rejected ${gate.rejected} of your last ${gate.total} proposals from the model.'
-                    '${gate.retryAt == null ? '' : ' It is tried again on ${dayLabel(c.wall(gate.retryAt!))}, or whenever you choose.'}'
-                    ' It then gets ${s.rejectionWindow} new proposals before it can be switched off again.',
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: c.tryModelAgain,
-                    child: const Text('Try the model again'),
-                  ),
-                ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              FilledButton(
+                onPressed: () => _saveToml(c),
+                child: const Text('Save settings'),
               ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: () => c
+                    .saveSettings(Settings.defaults())
+                    .then(
+                      (_) => setState(() {
+                        _tomlError = null;
+                        _tomlWarnings = const [];
+                      }),
+                    ),
+                child: const Text('Reset to defaults'),
+              ),
+            ],
+          ),
+          if (_tomlError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_tomlError!, style: TextStyle(color: scheme.error)),
             ),
-          ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Learn from my choices'),
-          subtitle: const Text(
-            'Adjusts the model on this device. Nothing leaves it.',
-          ),
-          value: s.learn,
-          onChanged: (v) => c.saveSettings(s.copyWith(learn: v)),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text(
-            'Switch back to the algorithm when I reject most proposals',
-          ),
-          value: s.switchBackOnRejection,
-          onChanged: (v) =>
-              c.saveSettings(s.copyWith(switchBackOnRejection: v)),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Sometimes ask which time I would have preferred'),
-          subtitle: Text(
-            'After a rejection, at most ${s.maxQuestionsPerWeek} a week. You can always skip it.',
-          ),
-          value: s.askFeedback,
-          onChanged: (v) => c.saveSettings(s.copyWith(askFeedback: v)),
-        ),
-        const Divider(height: 32),
-        Text('All settings', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Time slots, places, travel and calendars live in one TOML document. Edit it here, then save. A mistake never replaces your settings.',
-          style: TextStyle(color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _toml,
-          maxLines: 18,
-          minLines: 8,
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-            labelText: 'Settings (TOML)',
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            FilledButton(
-              onPressed: () => _saveToml(c),
-              child: const Text('Save settings'),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton(
-              onPressed: () => c
-                  .saveSettings(Settings.defaults())
-                  .then(
-                    (_) => setState(() {
-                      _tomlError = null;
-                      _tomlWarnings = const [];
-                    }),
-                  ),
-              child: const Text('Reset to defaults'),
-            ),
-          ],
-        ),
-        if (_tomlError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(_tomlError!, style: TextStyle(color: scheme.error)),
-          ),
-        for (final w in _tomlWarnings)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              w.toString(),
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            ),
-          ),
-        if (_tomlWarnings.isEmpty)
-          for (final w in c.settingsWarnings)
+          for (final w in _tomlWarnings)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
@@ -200,7 +304,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             ),
-      ],
+          if (_tomlWarnings.isEmpty)
+            for (final w in c.settingsWarnings)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  w.toString(),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ),
+        ],
+      ),
     );
   }
 }
@@ -320,7 +434,10 @@ class _GoogleSectionState extends State<_GoogleSection> {
             ),
           ),
         const SizedBox(height: 12),
-        Text('Sync while the app is open', style: Theme.of(context).textTheme.labelLarge),
+        Text(
+          'Sync while the app is open',
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
         const SizedBox(height: 4),
         Wrap(
           spacing: 8,
@@ -335,7 +452,9 @@ class _GoogleSectionState extends State<_GoogleSection> {
               ChoiceChip(
                 label: Text(label),
                 selected: c.settings.syncIntervalMin == minutes,
-                onSelected: (_) => c.saveSettings(c.settings.copyWith(syncIntervalMin: minutes)),
+                onSelected: (_) => c.saveSettings(
+                  c.settings.copyWith(syncIntervalMin: minutes),
+                ),
               ),
           ],
         ),
@@ -442,7 +561,12 @@ class _GoogleSectionState extends State<_GoogleSection> {
 }
 
 class _NavTile extends StatelessWidget {
-  const _NavTile({required this.icon, required this.title, required this.subtitle, required this.page});
+  const _NavTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.page,
+  });
 
   final IconData icon;
   final String title;
@@ -451,11 +575,12 @@ class _NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)),
-      );
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+    leading: Icon(icon),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+    subtitle: Text(subtitle),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page)),
+  );
 }

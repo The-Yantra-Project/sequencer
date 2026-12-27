@@ -97,10 +97,24 @@ class _AgendaPaneState extends State<AgendaPane> {
                   return Padding(
                     key: _keys.putIfAbsent(d, GlobalKey.new),
                     padding: const EdgeInsets.only(top: 12, bottom: 4),
-                    child: Text(
-                      '${dayLabel(date)}${isToday ? ' · today' : ''}',
-                      style: Theme.of(context).textTheme.titleSmall
-                          ?.copyWith(color: isToday ? s.primary : null),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '${dayLabel(date)}${isToday ? ' · today' : ''}',
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: isToday
+                                      ? s.primary
+                                      : s.onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Divider(color: s.outlineVariant)),
+                      ],
                     ),
                   );
                 },

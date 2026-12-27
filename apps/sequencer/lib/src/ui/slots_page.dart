@@ -487,8 +487,16 @@ class _SlotEditorState extends State<_SlotEditor> {
             Wrap(
               spacing: 8,
               children: [
-                for (final (rule, label) in [(SlotRule.blocked, 'Nothing'), (SlotRule.context, 'Only some'), (SlotRule.free, 'Anything')])
-                  ChoiceChip(label: Text(label), selected: _rule == rule, onSelected: (_) => setState(() => _rule = rule)),
+                for (final (rule, label) in [
+                  (SlotRule.blocked, 'Nothing'),
+                  (SlotRule.context, 'Only some'),
+                  (SlotRule.free, 'Anything'),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _rule == rule,
+                    onSelected: (_) => setState(() => _rule = rule),
+                  ),
               ],
             ),
             if (_rule == SlotRule.context) ...[
@@ -514,8 +522,15 @@ class _SlotEditorState extends State<_SlotEditor> {
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final (sev, label) in [(Severity.soft, 'Break it, and warn me'), (Severity.hard, 'Never break it')])
-                    ChoiceChip(label: Text(label), selected: _severity == sev, onSelected: (_) => setState(() => _severity = sev)),
+                  for (final (sev, label) in [
+                    (Severity.soft, 'Break it, and warn me'),
+                    (Severity.hard, 'Never break it'),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _severity == sev,
+                      onSelected: (_) => setState(() => _severity = sev),
+                    ),
                 ],
               ),
             ],

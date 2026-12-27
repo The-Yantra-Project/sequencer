@@ -44,7 +44,9 @@ Future<void> _loadLibrary() {
       ..async = true;
     script.onload = ((web.Event _) => done.complete()).toJS;
     script.onerror = ((web.Event _) => done.completeError(
-      const OAuthException('Could not load Google sign-in. Check your connection, and that nothing is blocking it.'),
+      const OAuthException(
+        'Could not load Google sign-in. Check your connection, and that nothing is blocking it.',
+      ),
     )).toJS;
     web.document.head!.append(script);
     try {
@@ -86,14 +88,18 @@ Future<TokenSet> runSignIn(OAuthTokens tokens, {Future<void>? cancel}) async {
     }).toJS;
   _initTokenClient(config).requestAccessToken();
   if (cancel != null) {
-    unawaited(cancel.then((_) {
-      if (!answer.isCompleted) answer.completeError(const SignedOut());
-    }));
+    unawaited(
+      cancel.then((_) {
+        if (!answer.isCompleted) answer.completeError(const SignedOut());
+      }),
+    );
   }
   final r = await answer.future;
   final token = r.accessToken;
   if (r.error != null || token == null) {
-    throw OAuthException(r.errorDescription ?? r.error ?? 'Google did not sign you in.');
+    throw OAuthException(
+      r.errorDescription ?? r.error ?? 'Google did not sign you in.',
+    );
   }
   final seconds = switch (r.expiresIn?.dartify()) {
     final num n => n.toInt(),

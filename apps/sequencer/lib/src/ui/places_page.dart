@@ -517,8 +517,7 @@ class _GoogleKeyFieldState extends State<_GoogleKeyField> {
             labelText: c.googleKeySaved
                 ? 'Google Maps key (a key is saved; enter a new one to replace it)'
                 : 'Google Maps key',
-            helperText:
-                'Kept in this device\'s secure storage, never in the settings or the database. Turn on the Geocoding API and the Routes API for it.',
+            helperText: 'Kept in this device\'s secure storage, never in the settings or the database. Turn on the Geocoding API and the Routes API for it.',
             helperMaxLines: 3,
             border: const OutlineInputBorder(),
           ),

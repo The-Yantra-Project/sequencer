@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sequencer_core/sequencer_core.dart';
 
 import '../controller.dart';
+import 'theme.dart';
 import 'todo_chips.dart';
 
 /// A line to type a task in todo.txt form, with what it was understood as.
@@ -52,6 +53,16 @@ class _AddTaskBarState extends State<AddTaskBar> {
     }
   }
 
+  void _insertToken(String tok) {
+    final base = _text.text.trim();
+    final next = base.isEmpty ? '$tok ' : '$base $tok ';
+    _text.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    setState(() => _parsed = TodoTask.parse(next));
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -74,10 +85,11 @@ class _AddTaskBarState extends State<AddTaskBar> {
                     onSubmitted: (_) => _add(),
                     onChanged: (v) =>
                         setState(() => _parsed = TodoTask.parse(v)),
-                    style: const TextStyle(fontFamily: 'monospace'),
+                    style: mono(context, size: 13),
                     decoration: const InputDecoration(
                       labelText: 'Add a task',
-                      hintText: '(A) Write report @deep dur:2h due:2026-12-30 loc:office',
+                      hintText:
+                          '(A) Write report @deep dur:2h due:2026-12-30 loc:office',
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -90,15 +102,72 @@ class _AddTaskBarState extends State<AddTaskBar> {
                 ),
               ],
             ),
+            if (widget.autofocus && !hasText) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final tok in const [
+                    '(A)',
+                    'dur:1h',
+                    '@deep',
+                    '+work',
+                  ])
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _insertToken(tok),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: scheme.outlineVariant.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        child: Text(tok, style: mono(context, size: 11)),
+                      ),
+                    ),
+                ],
+              ),
+            ],
             if (hasText) ...[
               const SizedBox(height: 8),
               TodoChips(_parsed),
               if (_parsed.durationMinutes == null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    'No duration yet. Add dur:1h so it can be scheduled.',
-                    style: TextStyle(color: scheme.onSurfaceVariant),
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 14,
+                        color: scheme.onTertiaryContainer,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'No duration yet. Add dur:1h so it can be scheduled.',
+                          style: TextStyle(
+                            color: scheme.onTertiaryContainer,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               for (final w in warnings)
@@ -106,7 +175,7 @@ class _AddTaskBarState extends State<AddTaskBar> {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     w.toString(),
-                    style: TextStyle(color: scheme.error),
+                    style: TextStyle(color: scheme.error, fontSize: 12),
                   ),
                 ),
             ],

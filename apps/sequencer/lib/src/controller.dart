@@ -158,7 +158,9 @@ class AppController extends ChangeNotifier {
       }
       gate = await env.planning.gateStatus(now, settings: settings);
       connection = await env.connection.state();
-      placeLocated = {for (final p in await env.places.all()) p.name: p.row.lat != null};
+      placeLocated = {
+        for (final p in await env.places.all()) p.name: p.row.lat != null,
+      };
       lastSync ??= await env.appState.getTime(_lastSyncKey);
       _restartSyncTimer();
     } on Object catch (e) {
@@ -375,12 +377,22 @@ class AppController extends ChangeNotifier {
     travelMessage = null;
     notifyListeners();
     try {
-      final modes = <int>{settings.defaultTravelMode, for (final t in await env.tasks.open()) ?t.todo.mode};
-      final r = await env.travelRefresher.refresh(provider: map, settings: settings, modes: modes, now: env.now(), force: force);
+      final modes = <int>{
+        settings.defaultTravelMode,
+        for (final t in await env.tasks.open()) ?t.todo.mode,
+      };
+      final r = await env.travelRefresher.refresh(
+        provider: map,
+        settings: settings,
+        modes: modes,
+        now: env.now(),
+        force: force,
+      );
       travelMessage = _travelSummary(r);
       await load();
     } on Object catch (e) {
-      travelMessage = 'Could not update travel times: ${_describe(e)} Trips use estimates until it works.';
+      travelMessage =
+          'Could not update travel times: ${_describe(e)} Trips use estimates until it works.';
     } finally {
       travelRefreshing = false;
       notifyListeners();
@@ -388,14 +400,21 @@ class AppController extends ChangeNotifier {
   }
 
   String _travelSummary(RefreshReport r) {
-    if (r.error != null) return 'Could not update travel times. ${r.error} Trips use estimates until it works.';
+    if (r.error != null)
+      return 'Could not update travel times. ${r.error} Trips use estimates until it works.';
     final parts = <String>[
-      if (r.notFound.isNotEmpty) 'The map does not know the address of ${r.notFound.join(', ')}.',
-      if (r.noAddress.isNotEmpty) '${r.noAddress.join(', ')} ${r.noAddress.length == 1 ? 'has' : 'have'} no address yet.',
-      if (r.unroutable > 0) '${r.unroutable} ${r.unroutable == 1 ? 'trip has' : 'trips have'} no route.',
-      if (r.unsupported.isNotEmpty) '${settings.travelProvider == TravelProvider.google ? 'Google Maps' : 'OpenStreetMap'} cannot plan ${r.unsupported.map((m) => travelModes[m]).join(' or ')} trips, so those stay estimates.',
+      if (r.notFound.isNotEmpty)
+        'The map does not know the address of ${r.notFound.join(', ')}.',
+      if (r.noAddress.isNotEmpty)
+        '${r.noAddress.join(', ')} ${r.noAddress.length == 1 ? 'has' : 'have'} no address yet.',
+      if (r.unroutable > 0)
+        '${r.unroutable} ${r.unroutable == 1 ? 'trip has' : 'trips have'} no route.',
+      if (r.unsupported.isNotEmpty)
+        '${settings.travelProvider == TravelProvider.google ? 'Google Maps' : 'OpenStreetMap'} cannot plan ${r.unsupported.map((m) => travelModes[m]).join(' or ')} trips, so those stay estimates.',
     ];
-    final updated = r.fetched > 0 ? 'Updated ${r.fetched} ${r.fetched == 1 ? 'trip' : 'trips'}.' : 'Travel times are up to date.';
+    final updated = r.fetched > 0
+        ? 'Updated ${r.fetched} ${r.fetched == 1 ? 'trip' : 'trips'}.'
+        : 'Travel times are up to date.';
     return [updated, ...parts].join(' ');
   }
 
@@ -416,7 +435,8 @@ class AppController extends ChangeNotifier {
   /// settings document or the database.
   Future<bool> _hasGoogleKey() async {
     try {
-      return ((await env.secrets.read(AppEnvironment.googleKeyName)) ?? '').isNotEmpty;
+      return ((await env.secrets.read(AppEnvironment.googleKeyName)) ?? '')
+          .isNotEmpty;
     } on Object {
       return false;
     }
@@ -481,7 +501,9 @@ class AppController extends ChangeNotifier {
     if (every == _syncTimerEvery) return;
     _syncTimer?.cancel();
     _syncTimerEvery = every;
-    _syncTimer = every == 0 ? null : Timer.periodic(Duration(minutes: every), (_) => syncNow());
+    _syncTimer = every == 0
+        ? null
+        : Timer.periodic(Duration(minutes: every), (_) => syncNow());
   }
 
   /// Syncs when the app comes back to the front, unless one ran recently.
@@ -490,7 +512,8 @@ class AppController extends ChangeNotifier {
     final every = settings.syncIntervalMin;
     if (!connection.signedIn || every == 0) return;
     final last = lastSync;
-    if (last != null && env.now().difference(last) < Duration(minutes: every)) return;
+    if (last != null && env.now().difference(last) < Duration(minutes: every))
+      return;
     await syncNow();
   }
 

@@ -22,7 +22,8 @@ class AppEnvironment {
     SecretStore? secrets,
   }) : now = clock ?? (() => DateTime.now().toUtc()),
        secrets = secrets ?? defaultSecretStore(),
-       connection = connection ?? GoogleConnection(secrets ?? defaultSecretStore()),
+       connection =
+           connection ?? GoogleConnection(secrets ?? defaultSecretStore()),
        appState = AppStateRepository(db),
        places = PlacesRepository(db),
        travelRefresher = TravelRefresher(db),
@@ -50,7 +51,11 @@ class AppEnvironment {
     if (override != null) return override(s);
     switch (s.travelProvider) {
       case TravelProvider.osm:
-        return OsmTravelProvider(http.Client(), geocodingBase: s.osmGeocodingUrl, routingBase: s.osmRoutingUrl);
+        return OsmTravelProvider(
+          http.Client(),
+          geocodingBase: s.osmGeocodingUrl,
+          routingBase: s.osmRoutingUrl,
+        );
       case TravelProvider.google:
         final String? key;
         try {
@@ -58,7 +63,9 @@ class AppEnvironment {
         } on Object {
           return null;
         }
-        return key == null || key.isEmpty ? null : GoogleMapsProvider(http.Client(), key);
+        return key == null || key.isEmpty
+            ? null
+            : GoogleMapsProvider(http.Client(), key);
       case TravelProvider.off:
         return null;
     }
@@ -80,7 +87,6 @@ class AppEnvironment {
   final CalendarConnection connection;
   final PlacesRepository places;
   final TravelRefresher travelRefresher;
-
 
   /// Replaces the map service the settings choose, for tests.
   final MapService? Function(Settings)? mapFor;

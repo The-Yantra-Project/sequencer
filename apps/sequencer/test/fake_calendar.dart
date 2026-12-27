@@ -65,11 +65,19 @@ class FakeCalendar implements CalendarGateway {
     return null;
   }
 
-  List<RemoteEvent> live(String calendarId) =>
-      [for (final i in _items[_cal(calendarId)]!.values) if (!i.event.cancelled) i.event];
+  List<RemoteEvent> live(String calendarId) => [
+    for (final i in _items[_cal(calendarId)]!.values)
+      if (!i.event.cancelled) i.event,
+  ];
 
   /// Moves or renames an event as the user would in the Google UI.
-  void editRemote(String id, {DateTime? start, DateTime? end, String? title, String? description}) {
+  void editRemote(
+    String id, {
+    DateTime? start,
+    DateTime? end,
+    String? title,
+    String? description,
+  }) {
     for (final m in _items.values) {
       final item = m[id];
       if (item == null) continue;
@@ -113,7 +121,13 @@ class FakeCalendar implements CalendarGateway {
   Future<List<RemoteCalendar>> calendars() async => calendarList;
 
   @override
-  Future<EventPage> list(String calendarId, {String? syncToken, DateTime? timeMin, DateTime? timeMax, String? pageToken}) async {
+  Future<EventPage> list(
+    String calendarId, {
+    String? syncToken,
+    DateTime? timeMin,
+    DateTime? timeMax,
+    String? pageToken,
+  }) async {
     final cal = _cal(calendarId);
     log.add('list $cal ${syncToken ?? 'full'}');
     final all = _items[cal]!.values.toList();
@@ -121,7 +135,10 @@ class FakeCalendar implements CalendarGateway {
     if (syncToken != null) {
       final since = int.parse(syncToken.substring(3));
       if (since < expireTokensBefore) throw const SyncTokenExpired();
-      out = [for (final i in all) if (i.version > since) i.event];
+      out = [
+        for (final i in all)
+          if (i.version > since) i.event,
+      ];
     } else {
       out = [
         for (final i in all)
@@ -134,12 +151,17 @@ class FakeCalendar implements CalendarGateway {
     final start = pageToken == null ? 0 : int.parse(pageToken);
     final page = out.skip(start).take(2).toList();
     final more = start + 2 < out.length;
-    return EventPage(page, nextPageToken: more ? '${start + 2}' : null, nextSyncToken: more ? null : 'tok$_version');
+    return EventPage(
+      page,
+      nextPageToken: more ? '${start + 2}' : null,
+      nextSyncToken: more ? null : 'tok$_version',
+    );
   }
 
   @override
   Future<RemoteEvent> insert(String calendarId, EventDraft draft) async {
-    if (failInsertTitles.contains(draft.title)) throw const CalendarException(500, 'boom');
+    if (failInsertTitles.contains(draft.title))
+      throw const CalendarException(500, 'boom');
     final e = addRemote(
       calendarId,
       start: draft.start,
@@ -154,7 +176,12 @@ class FakeCalendar implements CalendarGateway {
   }
 
   @override
-  Future<RemoteEvent> update(String calendarId, String eventId, EventDraft draft, {String? ifMatchEtag}) async {
+  Future<RemoteEvent> update(
+    String calendarId,
+    String eventId,
+    EventDraft draft, {
+    String? ifMatchEtag,
+  }) async {
     final cal = _cal(calendarId);
     final item = _items[cal]![eventId];
     if (item == null || item.event.cancelled) throw EventNotFound(eventId);
@@ -162,7 +189,8 @@ class FakeCalendar implements CalendarGateway {
       failNextUpdateWithPrecondition--;
       throw const PreconditionFailed();
     }
-    if (ifMatchEtag != null && ifMatchEtag != item.event.etag) throw const PreconditionFailed();
+    if (ifMatchEtag != null && ifMatchEtag != item.event.etag)
+      throw const PreconditionFailed();
     item.event = RemoteEvent(
       id: eventId,
       calendarId: cal,

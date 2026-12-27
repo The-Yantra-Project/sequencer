@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'controller.dart';
 import 'ui/home_page.dart';
+import 'ui/theme.dart';
 
 class SequencerApp extends StatelessWidget {
   const SequencerApp({super.key, required this.controller});
@@ -15,15 +16,8 @@ class SequencerApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Sequencer',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorSchemeSeed: const Color(0xFF0B6B5A),
-          useMaterial3: true,
-        ),
-        darkTheme: ThemeData(
-          colorSchemeSeed: const Color(0xFF0B6B5A),
-          brightness: Brightness.dark,
-          useMaterial3: true,
-        ),
+        theme: sequencerTheme(Brightness.light),
+        darkTheme: sequencerTheme(Brightness.dark),
         home: const HomePage(),
       ),
     );

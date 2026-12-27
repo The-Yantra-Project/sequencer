@@ -6,6 +6,7 @@ import 'package:sequencer_core/sequencer_core.dart';
 
 import '../controller.dart';
 import 'format.dart';
+import 'theme.dart';
 
 /// Asks which time the user would have preferred, and records the answer.
 Future<void> showFeedbackQuestion(
@@ -188,7 +189,19 @@ class _PreviewPageState extends State<PreviewPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Review the plan'),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Review the plan'),
+              Text(
+                'DRY RUN · CALENDAR UNTOUCHED',
+                style: mono(
+                  context,
+                  size: 10,
+                ).copyWith(color: scheme.primary, letterSpacing: 0.6),
+              ),
+            ],
+          ),
           leading: IconButton(
             tooltip: 'Not now',
             onPressed: _busy ? null : _discard,
@@ -199,181 +212,392 @@ class _PreviewPageState extends State<PreviewPage> {
           children: [
             if (_busy) const LinearProgressIndicator(),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(
-                    changes.isEmpty ? 'Nothing would change.' : 'Nothing is written to your calendar until you apply. Untick anything you do not want.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  if (plan.chooser == ChooserUsed.algorithmAfterRejections)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'This plan used the algorithm, because the model was switched off after you rejected most of its proposals.',
-                        style: TextStyle(color: scheme.onSurfaceVariant),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final wide = box.maxWidth >= 840;
+                  final trustBanner = Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: scheme.primary.withValues(alpha: 0.25),
                       ),
                     ),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        _error!,
-                        style: TextStyle(color: scheme.error),
-                      ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.verified_user_outlined,
+                          size: 18,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            changes.isEmpty
+                                ? 'Nothing would change.'
+                                : 'Nothing is written to your calendar until you apply. Untick anything you do not want.',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                      ],
                     ),
-                  for (final key in plan.pendingTravel)
-                    Card(
-                      margin: const EdgeInsets.only(top: 12),
-                      color: scheme.tertiaryContainer,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'A long trip needs your answer',
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            Text(
-                              '${place(key.from)} to ${place(key.to)} by ${travelModes[key.mode]} takes longer than your limit of ${c.settings.askOverMin} minutes.',
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                FilledButton.tonal(
-                                  onPressed: _busy
-                                      ? null
-                                      : () =>
-                                            _answerTrip(key, TravelPolicy.full),
-                                  child: const Text('Reserve the full time'),
+                  );
+
+                  final tripCards = [
+                    for (final key in plan.pendingTravel)
+                      Card(
+                        margin: const EdgeInsets.only(top: 12),
+                        color: scheme.tertiaryContainer,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: scheme.tertiary.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.directions_car_outlined,
+                                    size: 16,
+                                    color: scheme.onTertiaryContainer,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      'A long trip needs your answer',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
+                                            color: scheme.onTertiaryContainer,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '${place(key.from)} to ${place(key.to)} by ${travelModes[key.mode]} takes longer than your limit of ${c.settings.askOverMin} minutes.',
+                                style: TextStyle(
+                                  color: scheme.onTertiaryContainer,
                                 ),
-                                OutlinedButton(
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _answerTrip(
-                                          key,
-                                          TravelPolicy.fixed,
-                                        ),
-                                  child: const Text('Reserve a set time'),
-                                ),
-                                OutlinedButton(
-                                  onPressed: _busy
-                                      ? null
-                                      : () =>
-                                            _answerTrip(key, TravelPolicy.none),
-                                  child: const Text('Do not reserve'),
-                                ),
-                              ],
-                            ),
-                          ],
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  FilledButton.tonal(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _answerTrip(
+                                              key,
+                                              TravelPolicy.full,
+                                            ),
+                                    child: const Text('Reserve the full time'),
+                                  ),
+                                  OutlinedButton(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _answerTrip(
+                                              key,
+                                              TravelPolicy.fixed,
+                                            ),
+                                    child: const Text('Reserve a set time'),
+                                  ),
+                                  OutlinedButton(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _answerTrip(
+                                              key,
+                                              TravelPolicy.none,
+                                            ),
+                                    child: const Text('Do not reserve'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  const SizedBox(height: 8),
-                  for (final ch in changes)
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: s.isTicked(ch.taskId),
-                      onChanged: _busy
-                          ? null
-                          : (v) => _toggle(ch.taskId, v ?? true),
-                      title: Text(c.titleOf(ch.taskId)),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _kind(ch),
-                            style: TextStyle(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w600,
+                  ];
+
+                  final diffCards = [
+                    for (final ch in changes)
+                      Opacity(
+                        opacity: s.isTicked(ch.taskId) ? 1 : 0.6,
+                        child: Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(
+                              color: s.isTicked(ch.taskId)
+                                  ? scheme.primary.withValues(alpha: 0.5)
+                                  : scheme.outlineVariant,
                             ),
                           ),
-                          for (final chunk in ch.after)
-                            Text(chunkLabel(c, chunk)),
-                          if (ch.kind == ChangeKind.pushed)
-                            const Text(
-                              'No room this week. It stays in the queue.',
+                          child: CheckboxListTile(
+                            contentPadding: const EdgeInsets.fromLTRB(
+                              8,
+                              6,
+                              14,
+                              10,
                             ),
-                          for (final chunk in ch.before)
-                            Text(
-                              'was ${chunkLabel(c, chunk)}',
-                              style: TextStyle(
-                                color: scheme.onSurfaceVariant,
-                                decoration: TextDecoration.lineThrough,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: s.isTicked(ch.taskId),
+                            onChanged: _busy
+                                ? null
+                                : (v) => _toggle(ch.taskId, v ?? true),
+                            title: Text(
+                              c.titleOf(ch.taskId),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                          if (ch.reason.isNotEmpty &&
-                              ch.kind != ChangeKind.placed)
-                            Text(
-                              ch.reason,
-                              style: TextStyle(color: scheme.onSurfaceVariant),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 2),
+                                Text(
+                                  _kind(ch),
+                                  style: mono(
+                                    context,
+                                    size: 10.5,
+                                    weight: FontWeight.w700,
+                                  ).copyWith(color: scheme.primary),
+                                ),
+                                for (final chunk in ch.after)
+                                  Container(
+                                    margin: const EdgeInsets.only(top: 5),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: scheme.primaryContainer,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      chunkLabel(c, chunk),
+                                      style: mono(context, size: 11.5).copyWith(
+                                        color: scheme.onPrimaryContainer,
+                                      ),
+                                    ),
+                                  ),
+                                if (ch.kind == ChangeKind.pushed)
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      'No room this week. It stays in the queue.',
+                                    ),
+                                  ),
+                                for (final chunk in ch.before)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 3),
+                                    child: Text(
+                                      'was ${chunkLabel(c, chunk)}',
+                                      style: TextStyle(
+                                        color: scheme.onSurfaceVariant,
+                                        decoration: TextDecoration.lineThrough,
+                                      ),
+                                    ),
+                                  ),
+                                if (ch.reason.isNotEmpty &&
+                                    ch.kind != ChangeKind.placed)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 3),
+                                    child: Text(
+                                      ch.reason,
+                                      style: TextStyle(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
-                        ],
+                          ),
+                        ),
                       ),
-                    ),
-                  if (plan.travelChanges.added.isNotEmpty ||
-                      plan.travelChanges.removed.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Travel: ${plan.travelChanges.added.length} added, ${plan.travelChanges.removed.length} removed.',
-                    ),
-                    for (final t in plan.travelChanges.added)
-                      Text(
-                        '${timeLabel(c.wall(t.start))}: ${t.minutes} min by ${travelModes[t.mode.clamp(0, travelModes.length - 1)]}, ${t.source == TravelSource.estimate ? 'estimated' : 'from the map'}',
-                        style: TextStyle(color: scheme.onSurfaceVariant),
+                  ];
+
+                  final extras = <Widget>[
+                    if (plan.chooser == ChooserUsed.algorithmAfterRejections)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                          'This plan used the algorithm, because the model was switched off after you rejected most of its proposals.',
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
                       ),
-                  ],
-                  if (plan.warnings.isNotEmpty ||
-                      plan.problems.any((p) => p.blocking)) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      'Things to know',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    for (final w in plan.warnings)
-                      Text(
-                        '${c.titleOf(w.itemId)}: ${w.message}',
-                        style: TextStyle(color: scheme.onSurfaceVariant),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                          _error!,
+                          style: TextStyle(color: scheme.error),
+                        ),
                       ),
-                    for (final p in plan.problems.where((p) => p.blocking))
-                      Text(
-                        '${c.titleOf(p.taskId)} was left out: ${p.messages.join(', ')}',
-                        style: TextStyle(color: scheme.error),
+                    if (plan.travelChanges.added.isNotEmpty ||
+                        plan.travelChanges.removed.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Travel: ${plan.travelChanges.added.length} added, ${plan.travelChanges.removed.length} removed.',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              for (final t in plan.travelChanges.added)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    '${timeLabel(c.wall(t.start))}: ${t.minutes} min by ${travelModes[t.mode.clamp(0, travelModes.length - 1)]}, ${t.source == TravelSource.estimate ? 'estimated' : 'from the map'}',
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                  ],
-                ],
+                    ],
+                    if (plan.warnings.isNotEmpty ||
+                        plan.problems.any((p) => p.blocking)) ...[
+                      const SizedBox(height: 12),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Things to know',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 4),
+                              for (final w in plan.warnings)
+                                Text(
+                                  '${c.titleOf(w.itemId)}: ${w.message}',
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              for (final p
+                                  in plan.problems.where((p) => p.blocking))
+                                Text(
+                                  '${c.titleOf(p.taskId)} was left out: ${p.messages.join(', ')}',
+                                  style: TextStyle(color: scheme.error),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ];
+
+                  if (wide) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1040),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 7,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: diffCards,
+                                ),
+                              ),
+                              const SizedBox(width: 20),
+                              Expanded(
+                                flex: 5,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    trustBanner,
+                                    ...tripCards,
+                                    ...extras,
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      trustBanner,
+                      ...tripCards,
+                      const SizedBox(height: 12),
+                      ...diffCards,
+                      ...extras,
+                    ],
+                  );
+                },
               ),
             ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    TextButton(
-                      onPressed: _busy ? null : _discard,
-                      child: const Text('Not now'),
-                    ),
-                    const Spacer(),
-                    FilledButton(
-                      onPressed:
-                          _busy ||
-                              plan.blocked ||
-                              (changes.isEmpty &&
-                                  s.plan.travelChanges.added.isEmpty &&
-                                  s.plan.travelChanges.removed.isEmpty)
-                          ? null
-                          : _apply,
-                      child: Text(
-                        ticked == 1
-                            ? 'Apply 1 change'
-                            : 'Apply $ticked changes',
+            Container(
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLowest,
+                border: Border(
+                  top: BorderSide(color: scheme.outlineVariant),
+                ),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      TextButton(
+                        onPressed: _busy ? null : _discard,
+                        child: const Text('Not now'),
                       ),
-                    ),
-                  ],
+                      const Spacer(),
+                      FilledButton(
+                        onPressed:
+                            _busy ||
+                                plan.blocked ||
+                                (changes.isEmpty &&
+                                    s.plan.travelChanges.added.isEmpty &&
+                                    s.plan.travelChanges.removed.isEmpty)
+                            ? null
+                            : _apply,
+                        child: Text(
+                          ticked == 1
+                              ? 'Apply 1 change'
+                              : 'Apply $ticked changes',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

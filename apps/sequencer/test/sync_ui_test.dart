@@ -98,6 +98,13 @@ void main() {
   Future<void> openSettings(WidgetTester t) async {
     await t.tap(find.text('Settings').last);
     await settle(t);
+    await t.dragUntilVisible(
+      find.text('Google Calendar'),
+      find.byType(ListView).first,
+      const Offset(0, -250),
+    );
+    await t.drag(find.byType(ListView).first, const Offset(0, -400));
+    await settle(t);
   }
 
   Future<void> openAdd(WidgetTester t) async {
