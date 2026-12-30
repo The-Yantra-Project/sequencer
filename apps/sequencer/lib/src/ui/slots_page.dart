@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sequencer_core/sequencer_core.dart';
 
 import '../controller.dart';
+import 'theme.dart';
 
 const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -33,12 +34,15 @@ String describeSlot(TimeSlot t) {
 }
 
 class SlotsPage extends StatelessWidget {
-  const SlotsPage({super.key});
+  const SlotsPage({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final c = AppScope.of(context);
     final s = c.settings;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
 
     Future<void> save(List<TimeSlot> slots) =>
@@ -59,61 +63,289 @@ class SlotsPage extends StatelessWidget {
       await save(next);
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Time slots')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => edit(null),
-        icon: const Icon(Icons.add),
-        label: const Text('Add slot'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-        children: [
-          Text(
-            'Slots tell the scheduler where things may go. A blocked slot keeps tasks out, such as sleep. A context slot is for tasks with that context only, such as office hours for @work. A slot that is never broken is a hard rule. One that is broken only if nothing else fits is soft, and the preview then warns you.',
-            style: TextStyle(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'A typical week with these slots',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          SlotsPreview(slots: s.slots),
-          const SizedBox(height: 8),
-          const _Legend(),
-          const SizedBox(height: 16),
-          if (s.slots.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: Text(
-                  'No slots. Tasks may go at any time of day.',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Time Slots',
+                    style: displayFont(size: 16, weight: FontWeight.w700)
+                        .copyWith(color: scheme.onSurface),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Rules that guide where Sequencer places tasks.',
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              onPressed: () => edit(null),
+              icon: const Icon(Icons.add, size: 15),
+              label: const Text('Add slot'),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                minimumSize: const Size(0, 32),
+                textStyle: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Slots tell the scheduler where things may go. A blocked slot keeps tasks out, such as sleep. A context slot is for tasks with that context only, such as office hours for @work. A slot that is never broken is a hard rule. One that is broken only if nothing else fits is soft, and the preview then warns you.',
+          style: TextStyle(
+            color: scheme.onSurfaceVariant,
+            fontSize: 12,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: dark ? obsidian900 : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: dark ? obsidian800 : paper200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'WEEKLY SLOT MAP',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: mono(context, size: 10, weight: FontWeight.w500)
+                          .copyWith(
+                            letterSpacing: 0.5,
+                            color: slate400,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '00:00 – 24:00',
+                    style: mono(
+                      context,
+                      size: 10,
+                    ).copyWith(color: slate400),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'A typical week with these slots',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SlotsPreview(slots: s.slots),
+              const SizedBox(height: 8),
+              const _Legend(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (s.slots.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: Text(
+                'No slots. Tasks may go at any time of day.',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            ),
+          )
+        else
           for (var i = 0; i < s.slots.length; i++)
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                onTap: () => edit(i),
-                title: Text(s.slots[i].name),
-                subtitle: Text(describeSlot(s.slots[i])),
-                trailing: IconButton(
-                  tooltip: 'Delete ${s.slots[i].name}',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => save([...s.slots]..removeAt(i)),
-                ),
-              ),
+            Builder(
+              builder: (context) {
+                final slot = s.slots[i];
+                final edge = switch (slot.rule) {
+                  SlotRule.blocked =>
+                    slot.severity == Severity.hard
+                        ? (dark ? slate400 : slate600)
+                        : amber600,
+                  SlotRule.context => spruce600,
+                  SlotRule.free => scheme.outlineVariant,
+                };
+                final strength = switch (slot.rule) {
+                  SlotRule.free => null,
+                  SlotRule.blocked => slot.severity == Severity.hard
+                      ? 'Never broken'
+                      : 'Soft rule',
+                  SlotRule.context => slot.severity == Severity.hard
+                      ? 'Never broken'
+                      : 'Soft rule',
+                };
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: dark ? obsidian900 : Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(
+                        color: dark ? obsidian800 : paper200,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => edit(i),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            left: BorderSide(color: edge, width: 4),
+                          ),
+                        ),
+                        padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          slot.name,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: scheme.onSurface,
+                                          ),
+                                        ),
+                                      ),
+                                      if (strength != null) ...[
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: strength == 'Never broken'
+                                                ? (dark
+                                                      ? obsidian700
+                                                      : paper200)
+                                                : (dark
+                                                      ? spruce900.withValues(
+                                                          alpha: 0.5,
+                                                        )
+                                                      : spruce50),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            strength,
+                                            style: mono(context, size: 9.5)
+                                                .copyWith(
+                                                  color: strength ==
+                                                          'Never broken'
+                                                      ? (dark
+                                                            ? slate200
+                                                            : slate700)
+                                                      : (dark
+                                                            ? spruce300
+                                                            : spruce700),
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    describeSlot(slot),
+                                    style: mono(context, size: 11)
+                                        .copyWith(color: scheme.onSurfaceVariant),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Tooltip(
+                              message: 'Delete ${slot.name}',
+                              child: IconButton(
+                                onPressed: () => save([...s.slots]..removeAt(i)),
+                                icon: const Icon(Icons.close, size: 16),
+                                color: slate400,
+                                padding: const EdgeInsets.all(8),
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                tooltip: null,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-          const SizedBox(height: 8),
-          OutlinedButton(
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
             onPressed: () => save(Settings.defaults().slots),
             child: const Text('Reset to the default slots'),
           ),
-        ],
+        ),
+      ],
+    );
+
+    final list = ListView(
+      padding: EdgeInsets.fromLTRB(
+        embedded ? 24 : 16,
+        embedded ? 24 : 12,
+        embedded ? 24 : 16,
+        embedded ? 32 : 96,
       ),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 672),
+            child: content,
+          ),
+        ),
+      ],
+    );
+
+    if (embedded) return list;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Time slots')),
+      body: list,
     );
   }
 }
@@ -168,6 +400,7 @@ class SlotsPreview extends StatelessWidget {
       label: 'A picture of the week with your slots. The slots are listed below it.',
       excludeSemantics: true,
       child: SizedBox(
+        width: double.infinity,
         height: 7 * 16 + 20,
         child: CustomPaint(
           painter: _PreviewPainter(
@@ -259,7 +492,12 @@ class _PreviewPainter extends CustomPainter {
     final p = TextPainter(
       text: TextSpan(
         text: t,
-        style: TextStyle(color: text, fontSize: size),
+        style: TextStyle(
+          fontFamily: 'JetBrains Mono',
+          fontWeight: FontWeight.w500,
+          color: text,
+          fontSize: size,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

@@ -16,35 +16,85 @@ Future<void> showFeedbackQuestion(
 ) async {
   final picked = await showDialog<FeedbackOption?>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Which time would you have preferred?'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '"${prompt.taskText}" was planned for ${chunkLabel(c, prompt.rejected)}, and you turned it down.',
-            ),
-            const SizedBox(height: 12),
-            for (final o in prompt.options)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(context, o),
-                  child: Text(chunkLabel(c, o.chunk)),
+    builder: (context) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      final scheme = Theme.of(context).colorScheme;
+      return Dialog(
+        insetPadding: const EdgeInsets.all(20),
+        backgroundColor: dark ? obsidian900 : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: dark ? obsidian700 : paper200),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 448),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '✦ ON-DEVICE LEARNING',
+                  style: mono(
+                    context,
+                    size: 10.5,
+                    weight: FontWeight.w700,
+                  ).copyWith(
+                    letterSpacing: 0.6,
+                    color: dark ? spruce300 : spruce700,
+                  ),
                 ),
-              ),
-          ],
+                const SizedBox(height: 12),
+                Text(
+                  'Which time would you have preferred for "${prompt.taskText}"?',
+                  style: displayFont(size: 14, weight: FontWeight.w700)
+                      .copyWith(color: scheme.onSurface),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '"${prompt.taskText}" was planned for ${chunkLabel(c, prompt.rejected)}, and you turned it down.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final o in prompt.options)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: dark ? obsidian800 : paper100,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => Navigator.pop(context, o),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            chunkLabel(c, o.chunk),
+                            style: mono(context, size: 12).copyWith(
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('None of these'),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('None of these'),
-        ),
-      ],
-    ),
+      );
+    },
   );
   await c.env.feedback.answer(prompt, picked, now: c.env.now());
 }
@@ -111,10 +161,9 @@ class _PreviewPageState extends State<PreviewPage> {
       ),
     );
     final p = prompt;
-    // ignore: use_build_context_synchronously
-    if (p != null && nav.context.mounted) {
-      // ignore: use_build_context_synchronously
-      await showFeedbackQuestion(nav.context, c, p);
+    final navContext = nav.context;
+    if (p != null && navContext.mounted) {
+      await showFeedbackQuestion(navContext, c, p);
     }
   }
 
@@ -129,10 +178,9 @@ class _PreviewPageState extends State<PreviewPage> {
     await c.load();
     nav.pop();
     final p = prompt;
-    // ignore: use_build_context_synchronously
-    if (p != null && nav.context.mounted) {
-      // ignore: use_build_context_synchronously
-      await showFeedbackQuestion(nav.context, c, p);
+    final navContext = nav.context;
+    if (p != null && navContext.mounted) {
+      await showFeedbackQuestion(navContext, c, p);
     }
   }
 
@@ -182,426 +230,619 @@ class _PreviewPageState extends State<PreviewPage> {
     final places = c.settings.places;
     String place(int i) =>
         i >= 0 && i < places.length ? places[i].name : 'place ${i + 1}';
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_busy) _discard();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Review the plan'),
-              Text(
-                'DRY RUN · CALENDAR UNTOUCHED',
-                style: mono(
-                  context,
-                  size: 10,
-                ).copyWith(color: scheme.primary, letterSpacing: 0.6),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final wide = box.maxWidth >= 840;
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          final border = dark ? obsidian800 : paper200;
+
+          final tripCards = [
+            for (final key in plan.pendingTravel)
+              _TripQuestionCard(
+                title: '${place(key.from)} → ${place(key.to)} by ${travelModes[key.mode]} takes longer than your limit of ${c.settings.askOverMin} minutes.',
+                compact: !wide,
+                busy: _busy,
+                onFull: () => _answerTrip(key, TravelPolicy.full),
+                onFixed: () => _answerTrip(key, TravelPolicy.fixed),
+                onNone: () => _answerTrip(key, TravelPolicy.none),
               ),
-            ],
-          ),
-          leading: IconButton(
-            tooltip: 'Not now',
-            onPressed: _busy ? null : _discard,
-            icon: const Icon(Icons.close),
-          ),
-        ),
-        body: Column(
-          children: [
-            if (_busy) const LinearProgressIndicator(),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final wide = box.maxWidth >= 840;
-                  final trustBanner = Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: scheme.primaryContainer.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: scheme.primary.withValues(alpha: 0.25),
+          ];
+
+          final diffCards = [
+            for (final ch in changes) _diffCard(context, c, ch, wide),
+          ];
+
+          final notes = <Widget>[
+            if (plan.chooser == ChooserUsed.algorithmAfterRejections)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'This plan used the algorithm, because the model was switched off after you rejected most of its proposals.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: scheme.error, fontSize: 11),
+                ),
+              ),
+            if (plan.travelChanges.added.isNotEmpty ||
+                plan.travelChanges.removed.isNotEmpty ||
+                plan.warnings.isNotEmpty ||
+                plan.problems.any((p) => p.blocking))
+              _NotesCard(compact: !wide, children: [
+                if (plan.travelChanges.added.isNotEmpty ||
+                    plan.travelChanges.removed.isNotEmpty) ...[
+                  Text(
+                    'Travel & Notes',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Travel: ${plan.travelChanges.added.length} added, ${plan.travelChanges.removed.length} removed.',
+                    style: TextStyle(
+                      fontSize: wide ? 12 : 11,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  for (final t in plan.travelChanges.added)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '${timeLabel(c.wall(t.start))}: ${t.minutes} min by ${travelModes[t.mode.clamp(0, travelModes.length - 1)]}, ${t.source == TravelSource.estimate ? 'estimated' : 'from the map'}',
+                        style: TextStyle(
+                          fontSize: wide ? 12 : 11,
+                          color: dark ? slate300 : slate600,
+                        ),
                       ),
                     ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.verified_user_outlined,
-                          size: 18,
-                          color: scheme.primary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            changes.isEmpty
-                                ? 'Nothing would change.'
-                                : 'Nothing is written to your calendar until you apply. Untick anything you do not want.',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w500),
-                          ),
-                        ),
-                      ],
+                ],
+                if (plan.warnings.isNotEmpty ||
+                    plan.problems.any((p) => p.blocking)) ...[
+                  if (plan.travelChanges.added.isNotEmpty ||
+                      plan.travelChanges.removed.isNotEmpty)
+                    const SizedBox(height: 10),
+                  Text(
+                    'Things to know',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
                     ),
-                  );
-
-                  final tripCards = [
-                    for (final key in plan.pendingTravel)
-                      Card(
-                        margin: const EdgeInsets.only(top: 12),
-                        color: scheme.tertiaryContainer,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(
-                            color: scheme.tertiary.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.directions_car_outlined,
-                                    size: 16,
-                                    color: scheme.onTertiaryContainer,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      'A long trip needs your answer',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall
-                                          ?.copyWith(
-                                            color: scheme.onTertiaryContainer,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${place(key.from)} to ${place(key.to)} by ${travelModes[key.mode]} takes longer than your limit of ${c.settings.askOverMin} minutes.',
-                                style: TextStyle(
-                                  color: scheme.onTertiaryContainer,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  FilledButton.tonal(
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _answerTrip(
-                                              key,
-                                              TravelPolicy.full,
-                                            ),
-                                    child: const Text('Reserve the full time'),
-                                  ),
-                                  OutlinedButton(
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _answerTrip(
-                                              key,
-                                              TravelPolicy.fixed,
-                                            ),
-                                    child: const Text('Reserve a set time'),
-                                  ),
-                                  OutlinedButton(
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _answerTrip(
-                                              key,
-                                              TravelPolicy.none,
-                                            ),
-                                    child: const Text('Do not reserve'),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                  ),
+                  const SizedBox(height: 6),
+                  for (final w in plan.warnings)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        '• ${c.titleOf(w.itemId)}: ${w.message}',
+                        style: TextStyle(
+                          fontSize: wide ? 12 : 11,
+                          color: dark ? slate300 : slate600,
                         ),
                       ),
-                  ];
+                    ),
+                  for (final p in plan.problems.where((p) => p.blocking))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        '• ${c.titleOf(p.taskId)} was left out: ${p.messages.join(', ')}',
+                        style: TextStyle(
+                          fontSize: wide ? 12 : 11,
+                          color: scheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              ]),
+          ];
 
-                  final diffCards = [
-                    for (final ch in changes)
-                      Opacity(
-                        opacity: s.isTicked(ch.taskId) ? 1 : 0.6,
-                        child: Card(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: BorderSide(
-                              color: s.isTicked(ch.taskId)
-                                  ? scheme.primary.withValues(alpha: 0.5)
-                                  : scheme.outlineVariant,
-                            ),
+          final applyLabel = ticked == 1
+              ? 'Apply 1 change'
+              : 'Apply $ticked changes';
+          final canApply =
+              !_busy &&
+              !plan.blocked &&
+              (changes.isNotEmpty ||
+                  plan.travelChanges.added.isNotEmpty ||
+                  plan.travelChanges.removed.isNotEmpty);
+
+          if (wide) {
+            return Scaffold(
+              backgroundColor: Colors.black.withValues(alpha: 0.35),
+              body: SafeArea(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: 768,
+                        maxHeight: box.maxHeight * 0.9,
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: dark ? obsidian950 : paper50,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: dark ? obsidian700 : paper200,
                           ),
-                          child: CheckboxListTile(
-                            contentPadding: const EdgeInsets.fromLTRB(
-                              8,
-                              6,
-                              14,
-                              10,
-                            ),
-                            controlAffinity: ListTileControlAffinity.leading,
-                            value: s.isTicked(ch.taskId),
-                            onChanged: _busy
-                                ? null
-                                : (v) => _toggle(ch.taskId, v ?? true),
-                            title: Text(
-                              c.titleOf(ch.taskId),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: dark ? 0.55 : 0.22,
                               ),
+                              blurRadius: 40,
+                              offset: const Offset(0, 18),
                             ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(height: 2),
-                                Text(
-                                  _kind(ch),
-                                  style: mono(
-                                    context,
-                                    size: 10.5,
-                                    weight: FontWeight.w700,
-                                  ).copyWith(color: scheme.primary),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: dark ? obsidian900 : Colors.white,
+                                border: Border(
+                                  bottom: BorderSide(color: border),
                                 ),
-                                for (final chunk in ch.after)
+                              ),
+                              child: Row(
+                                children: [
                                   Container(
-                                    margin: const EdgeInsets.only(top: 5),
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
+                                      horizontal: 10,
+                                      vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: scheme.primaryContainer,
-                                      borderRadius: BorderRadius.circular(6),
+                                      color: dark
+                                          ? spruce900.withValues(alpha: 0.6)
+                                          : spruce100,
+                                      borderRadius: BorderRadius.circular(99),
                                     ),
                                     child: Text(
-                                      chunkLabel(c, chunk),
-                                      style: mono(context, size: 11.5).copyWith(
-                                        color: scheme.onPrimaryContainer,
+                                      'DRY RUN',
+                                      style: mono(
+                                        context,
+                                        size: 10,
+                                        weight: FontWeight.w700,
+                                      ).copyWith(
+                                        color: dark ? spruce200 : spruce700,
                                       ),
                                     ),
                                   ),
-                                if (ch.kind == ChangeKind.pushed)
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 4),
-                                    child: Text(
-                                      'No room this week. It stays in the queue.',
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Review the plan',
+                                          style: displayFont(
+                                            size: 16,
+                                            weight: FontWeight.w800,
+                                          ).copyWith(
+                                            height: 1.0,
+                                            color: scheme.onSurface,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          'Nothing is written to Google Calendar until you click Apply.',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                for (final chunk in ch.before)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 3),
-                                    child: Text(
-                                      'was ${chunkLabel(c, chunk)}',
-                                      style: TextStyle(
-                                        color: scheme.onSurfaceVariant,
-                                        decoration: TextDecoration.lineThrough,
+                                  Tooltip(
+                                    message: 'Not now',
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      shape: const CircleBorder(),
+                                      child: InkWell(
+                                        customBorder: const CircleBorder(),
+                                        onTap: _busy ? null : _discard,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8),
+                                          child: Icon(
+                                            Icons.close,
+                                            size: 16,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                if (ch.reason.isNotEmpty &&
-                                    ch.kind != ChangeKind.placed)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 3),
-                                    child: Text(
-                                      ch.reason,
-                                      style: TextStyle(
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
-                  ];
-
-                  final extras = <Widget>[
-                    if (plan.chooser == ChooserUsed.algorithmAfterRejections)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                          'This plan used the algorithm, because the model was switched off after you rejected most of its proposals.',
-                          style: TextStyle(color: scheme.onSurfaceVariant),
-                        ),
-                      ),
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                          _error!,
-                          style: TextStyle(color: scheme.error),
-                        ),
-                      ),
-                    if (plan.travelChanges.added.isNotEmpty ||
-                        plan.travelChanges.removed.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Travel: ${plan.travelChanges.added.length} added, ${plan.travelChanges.removed.length} removed.',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              for (final t in plan.travelChanges.added)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    '${timeLabel(c.wall(t.start))}: ${t.minutes} min by ${travelModes[t.mode.clamp(0, travelModes.length - 1)]}, ${t.source == TravelSource.estimate ? 'estimated' : 'from the map'}',
-                                    style: TextStyle(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                    if (plan.warnings.isNotEmpty ||
-                        plan.problems.any((p) => p.blocking)) ...[
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Things to know',
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                              const SizedBox(height: 4),
-                              for (final w in plan.warnings)
-                                Text(
-                                  '${c.titleOf(w.itemId)}: ${w.message}',
-                                  style: TextStyle(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              for (final p
-                                  in plan.problems.where((p) => p.blocking))
-                                Text(
-                                  '${c.titleOf(p.taskId)} was left out: ${p.messages.join(', ')}',
-                                  style: TextStyle(color: scheme.error),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ];
-
-                  if (wide) {
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.all(20),
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1040),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 7,
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: diffCards,
-                                ),
-                              ),
-                              const SizedBox(width: 20),
-                              Expanded(
-                                flex: 5,
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
+                            if (_busy)
+                              const LinearProgressIndicator(minHeight: 2),
+                            Expanded(
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(24),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    trustBanner,
-                                    ...tripCards,
-                                    ...extras,
+                                    Expanded(
+                                      flex: 7,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < diffCards.length;
+                                            i++
+                                          ) ...[
+                                            if (i > 0)
+                                              const SizedBox(height: 12),
+                                            diffCards[i],
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 20),
+                                    Expanded(
+                                      flex: 5,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < tripCards.length;
+                                            i++
+                                          ) ...[
+                                            if (i > 0)
+                                              const SizedBox(height: 12),
+                                            tripCards[i],
+                                          ],
+                                          if (tripCards.isNotEmpty &&
+                                              notes.isNotEmpty)
+                                            const SizedBox(height: 16),
+                                          if (tripCards.isEmpty &&
+                                              notes.isNotEmpty)
+                                            const SizedBox(height: 0),
+                                          ...notes,
+                                        ],
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: dark ? obsidian900 : Colors.white,
+                                border: Border(
+                                  top: BorderSide(color: border),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  TextButton(
+                                    onPressed: _busy ? null : _discard,
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: dark
+                                          ? slate300
+                                          : slate600,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 10,
+                                      ),
+                                    ),
+                                    child: const Text('Not now'),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  FilledButton(
+                                    onPressed: canApply ? _apply : null,
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 24,
+                                        vertical: 12,
+                                      ),
+                                      textStyle: displayFont(
+                                        size: 12,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    child: Text(applyLabel),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  }
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
 
-                  return ListView(
+          return Scaffold(
+            backgroundColor: dark ? obsidian950 : paper50,
+            body: Column(
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: dark ? obsidian900 : Colors.white,
+                    border: Border(bottom: BorderSide(color: border)),
+                  ),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Row(
+                        children: [
+                          Tooltip(
+                            message: 'Not now',
+                            child: Material(
+                              color: Colors.transparent,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: _busy ? null : _discard,
+                                child: SizedBox(
+                                  width: 32,
+                                  height: 32,
+                                  child: Icon(
+                                    Icons.close,
+                                    size: 16,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Review the plan',
+                                  style: displayFont(
+                                    size: 14,
+                                    weight: FontWeight.w800,
+                                  ).copyWith(
+                                    height: 1.1,
+                                    color: scheme.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'DRY RUN · CALENDAR UNTOUCHED',
+                                  style: mono(context, size: 10).copyWith(
+                                    color: dark ? spruce300 : spruce700,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (_busy) const LinearProgressIndicator(minHeight: 2),
+                Expanded(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
-                    children: [
-                      trustBanner,
-                      ...tripCards,
-                      const SizedBox(height: 12),
-                      ...diffCards,
-                      ...extras,
-                    ],
-                  );
-                },
-              ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < tripCards.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 12),
+                          tripCards[i],
+                        ],
+                        if (tripCards.isNotEmpty && diffCards.isNotEmpty)
+                          const SizedBox(height: 12),
+                        for (var i = 0; i < diffCards.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 12),
+                          diffCards[i],
+                        ],
+                        if (notes.isNotEmpty && diffCards.isNotEmpty)
+                          const SizedBox(height: 12),
+                        if (notes.isNotEmpty && tripCards.isNotEmpty && diffCards.isEmpty)
+                          const SizedBox(height: 12),
+                        ...notes,
+                      ],
+                    ),
+                  ),
+                ),
+                Container(
+                  decoration: BoxDecoration(
+                    color: dark ? obsidian900 : Colors.white,
+                    border: Border(top: BorderSide(color: border)),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      child: Row(
+                        children: [
+                          TextButton(
+                            onPressed: _busy ? null : _discard,
+                            style: TextButton.styleFrom(
+                              foregroundColor: dark ? slate400 : slate500,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                            ),
+                            child: const Text('Not now'),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: canApply ? _apply : null,
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 11,
+                                ),
+                                textStyle: displayFont(
+                                  size: 12,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                              child: Text(applyLabel),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Container(
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerLowest,
-                border: Border(
-                  top: BorderSide(color: scheme.outlineVariant),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _diffCard(
+    BuildContext context,
+    AppController c,
+    PlannedChange ch,
+    bool wide,
+  ) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final ticked = s.isTicked(ch.taskId);
+    return Opacity(
+      opacity: ticked ? 1 : 0.6,
+      child: Material(
+        color: dark ? obsidian900 : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: ticked
+                ? (dark ? spruce800 : spruce300)
+                : (dark ? obsidian800 : paper200),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: CheckboxListTile(
+          contentPadding: const EdgeInsets.fromLTRB(8, 4, 14, 8),
+          controlAffinity: ListTileControlAffinity.leading,
+          visualDensity: VisualDensity.compact,
+          value: ticked,
+          onChanged: _busy ? null : (v) => _toggle(ch.taskId, v ?? true),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _kind(ch),
+                style: mono(
+                  context,
+                  size: wide ? 10 : 9.5,
+                  weight: FontWeight.w700,
+                ).copyWith(
+                  letterSpacing: 0.4,
+                  color: dark ? spruce300 : spruce700,
                 ),
               ),
-              child: SafeArea(
-                child: Padding(
+              const SizedBox(height: 2),
+              Text(
+                c.titleOf(ch.taskId),
+                style: TextStyle(
+                  fontSize: wide ? 14 : 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 6),
+              for (final chunk in ch.before)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    'was ${chunkLabel(c, chunk)}',
+                    style: mono(context, size: wide ? 11 : 10.5).copyWith(
+                      color: slate400,
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                ),
+              for (final chunk in ch.after)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 4),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                    horizontal: 8,
+                    vertical: 2,
                   ),
-                  child: Row(
-                    children: [
-                      TextButton(
-                        onPressed: _busy ? null : _discard,
-                        child: const Text('Not now'),
-                      ),
-                      const Spacer(),
-                      FilledButton(
-                        onPressed:
-                            _busy ||
-                                plan.blocked ||
-                                (changes.isEmpty &&
-                                    s.plan.travelChanges.added.isEmpty &&
-                                    s.plan.travelChanges.removed.isEmpty)
-                            ? null
-                            : _apply,
-                        child: Text(
-                          ticked == 1
-                              ? 'Apply 1 change'
-                              : 'Apply $ticked changes',
-                        ),
-                      ),
-                    ],
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? spruce900.withValues(alpha: 0.4)
+                        : spruce50,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    '→ ${chunkLabel(c, chunk)}',
+                    style: mono(context, size: wide ? 11 : 10.5).copyWith(
+                      color: dark ? spruce200 : spruce800,
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              if (ch.kind == ChangeKind.pushed)
+                Text(
+                  'No room this week. It stays in the queue.',
+                  style: TextStyle(
+                    fontSize: wide ? 11 : 10.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              if (ch.reason.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    ch.reason,
+                    style: TextStyle(
+                      fontSize: wide ? 11 : 10.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -614,6 +855,174 @@ class _PreviewPageState extends State<PreviewPage> {
     ChangeKind.pushed => 'Pushed out',
     ChangeKind.unchanged => 'Unchanged',
   };
+}
+
+class _TripQuestionCard extends StatelessWidget {
+  const _TripQuestionCard({
+    required this.title,
+    required this.compact,
+    required this.busy,
+    required this.onFull,
+    required this.onFixed,
+    required this.onNone,
+  });
+
+  final String title;
+  final bool compact;
+  final bool busy;
+  final VoidCallback onFull;
+  final VoidCallback onFixed;
+  final VoidCallback onNone;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: EdgeInsets.all(compact ? 14 : 16),
+      decoration: BoxDecoration(
+        color: dark ? amber950.withValues(alpha: 0.5) : amber50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: dark
+              ? amber800.withValues(alpha: 0.7)
+              : amber200,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '🚗 Long trip needs your answer',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: dark ? amber100 : const Color(0xFF451A03),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: compact ? 11 : 11,
+              height: compact ? 1.35 : 1.5,
+              color: dark ? amber300 : amber800,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (compact)
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _PolicyChip('Full time', busy: busy, onTap: onFull),
+                _PolicyChip('Set time', busy: busy, onTap: onFixed),
+                _PolicyChip('Do not reserve', busy: busy, onTap: onNone),
+              ],
+            )
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _PolicyChip(
+                  'Reserve the full time',
+                  busy: busy,
+                  fullWidth: true,
+                  onTap: onFull,
+                ),
+                const SizedBox(height: 6),
+                _PolicyChip(
+                  'Reserve a set time',
+                  busy: busy,
+                  fullWidth: true,
+                  onTap: onFixed,
+                ),
+                const SizedBox(height: 6),
+                _PolicyChip(
+                  'Do not reserve',
+                  busy: busy,
+                  fullWidth: true,
+                  onTap: onNone,
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PolicyChip extends StatelessWidget {
+  const _PolicyChip(
+    this.label, {
+    required this.busy,
+    required this.onTap,
+    this.fullWidth = false,
+  });
+
+  final String label;
+  final bool busy;
+  final VoidCallback onTap;
+  final bool fullWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: dark ? obsidian900 : Colors.white,
+      borderRadius: BorderRadius.circular(fullWidth ? 12 : 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(fullWidth ? 12 : 8),
+        onTap: busy ? null : onTap,
+        child: Container(
+          width: fullWidth ? double.infinity : null,
+          padding: EdgeInsets.symmetric(
+            horizontal: fullWidth ? 12 : 10,
+            vertical: fullWidth ? 8 : 4,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(fullWidth ? 12 : 8),
+            border: Border.all(
+              color: dark
+                  ? amber800.withValues(alpha: 0.6)
+                  : amber300.withValues(alpha: 0.7),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: fullWidth ? 12 : 10.5,
+              fontWeight: FontWeight.w600,
+              color: dark ? amber200 : amber900,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotesCard extends StatelessWidget {
+  const _NotesCard({required this.compact, required this.children});
+
+  final bool compact;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: EdgeInsets.all(compact ? 14 : 16),
+      decoration: BoxDecoration(
+        color: dark ? obsidian900 : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: dark ? obsidian800 : paper200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
+    );
+  }
 }
 
 /// Plans the week and opens the review. Says so when there is nothing to do.

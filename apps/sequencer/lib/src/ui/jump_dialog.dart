@@ -3,6 +3,7 @@ import 'package:sequencer_core/sequencer_core.dart';
 
 import '../controller.dart';
 import 'format.dart';
+import 'theme.dart';
 
 DateTime _plain(LocalDate d) => DateTime(d.year, d.month, d.day);
 
@@ -58,6 +59,7 @@ class _JumpDialogState extends State<_JumpDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final s = Theme.of(context).colorScheme;
     final firstWeekday = switch (c.settings.weekStart) {
       'sunday' => 7,
@@ -76,8 +78,23 @@ class _JumpDialogState extends State<_JumpDialog> {
       for (var i = 0; i < 7; i++)
         longDayLabel(_plain(_month.addDays(-lead + i))).substring(0, 1),
     ];
+    final muted = const Color(0xFF94A3B8);
     return AlertDialog(
-      title: const Text('Jump to date'),
+      backgroundColor: dark ? const Color(0xFF121917) : Colors.white,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: dark ? const Color(0xFF2A3734) : const Color(0xFFE8E5DC)),
+      ),
+      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      title: Text(
+        'Jump to date',
+        style: displayFont(size: 14, weight: FontWeight.w700).copyWith(
+          color: s.onSurface,
+        ),
+      ),
       content: SizedBox(
         width: 340,
         child: SingleChildScrollView(
@@ -86,40 +103,48 @@ class _JumpDialogState extends State<_JumpDialog> {
             children: [
               Row(
                 children: [
-                  IconButton(
+                  _navButton(
+                    context,
                     tooltip: 'Previous month',
-                    onPressed: () => _moveMonth(-1),
-                    icon: const Icon(Icons.chevron_left),
+                    icon: Icons.chevron_left,
+                    onTap: () => _moveMonth(-1),
                   ),
                   Expanded(
                     child: Center(
                       child: Text(
                         monthLabel(_plain(_month)),
-                        style: Theme.of(context).textTheme.titleMedium,
+                        style: displayFont(size: 14, weight: FontWeight.w700)
+                            .copyWith(color: s.onSurface),
                       ),
                     ),
                   ),
-                  IconButton(
+                  _navButton(
+                    context,
                     tooltip: 'Next month',
-                    onPressed: () => _moveMonth(1),
-                    icon: const Icon(Icons.chevron_right),
+                    icon: Icons.chevron_right,
+                    onTap: () => _moveMonth(1),
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
               Row(
                 children: [
                   for (final i in initials)
                     Expanded(
                       child: Center(
-                        child: Text(
-                          i,
-                          style: Theme.of(context).textTheme.labelSmall,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Text(
+                            i,
+                            style: mono(context, size: 10).copyWith(
+                              color: muted,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 4),
               for (var row = 0; row < (cells.length + 6) ~/ 7; row++)
                 Row(
                   children: [
@@ -129,7 +154,7 @@ class _JumpDialogState extends State<_JumpDialog> {
                           builder: (context) {
                             final i = row * 7 + col;
                             final d = i < cells.length ? cells[i] : null;
-                            if (d == null) return const SizedBox(height: 42);
+                            if (d == null) return const SizedBox(height: 40);
                             final isToday = d == today;
                             final isSelected = d == _selected;
                             final hasItems = _dots.contains(d);
@@ -142,19 +167,18 @@ class _JumpDialogState extends State<_JumpDialog> {
                                 customBorder: const CircleBorder(),
                                 onTap: () => setState(() => _selected = d),
                                 child: SizedBox(
-                                  height: 42,
+                                  height: 40,
                                   child: Center(
                                     child: Container(
-                                      width: 36,
-                                      height: 36,
+                                      width: 32,
+                                      height: 32,
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: isToday ? s.primary : null,
-                                        border: isSelected
-                                            ? Border.all(
-                                                color: s.tertiary,
-                                                width: 2,
-                                              )
+                                        color: isSelected
+                                            ? s.primary
+                                            : Colors.transparent,
+                                        border: isToday && !isSelected
+                                            ? Border.all(color: s.primary)
                                             : null,
                                       ),
                                       child: FittedBox(
@@ -166,25 +190,32 @@ class _JumpDialogState extends State<_JumpDialog> {
                                             Text(
                                               '${d.day}',
                                               softWrap: false,
-                                              style: TextStyle(
-                                                color: isToday
-                                                    ? s.onPrimary
-                                                    : null,
-                                                fontWeight:
-                                                    isSelected || isToday
-                                                    ? FontWeight.w600
-                                                    : null,
+                                              style: mono(
+                                                context,
+                                                size: 11,
+                                                weight: isSelected
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                              ).copyWith(
+                                                color: isSelected
+                                                    ? Colors.white
+                                                    : (isToday
+                                                          ? s.primary
+                                                          : s.onSurface),
                                               ),
                                             ),
+                                            const SizedBox(height: 1),
                                             Container(
-                                              width: 4,
-                                              height: 4,
+                                              width: 3.5,
+                                              height: 3.5,
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
                                                 color: hasItems
-                                                    ? (isToday
-                                                          ? s.onPrimary
-                                                          : s.primary)
+                                                    ? (isSelected
+                                                          ? Colors.white
+                                                          : (dark
+                                                                ? spruce300
+                                                                : spruce600))
                                                     : Colors.transparent,
                                               ),
                                             ),
@@ -201,37 +232,89 @@ class _JumpDialogState extends State<_JumpDialog> {
                       ),
                   ],
                 ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'A dot marks a day with something in it.',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: s.onSurfaceVariant),
-                ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _selected = today;
+                      _month = LocalDate(today.year, today.month, 1);
+                      _loadDots();
+                    }),
+                    style: TextButton.styleFrom(
+                      foregroundColor: dark
+                          ? const Color(0xFF72C7B0)
+                          : const Color(0xFF095548),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 34),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Today'),
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: TextButton.styleFrom(
+                          foregroundColor: dark
+                              ? const Color(0xFFCBD5E1)
+                              : const Color(0xFF475569),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 34),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context, _selected),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: s.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          minimumSize: const Size(0, 34),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text('Go to ${dayLabel(_plain(_selected))}'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => setState(() {
-            _selected = today;
-            _month = LocalDate(today.year, today.month, 1);
-            _loadDots();
-          }),
-          child: const Text('Today'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _selected),
-          child: Text('Go to ${dayLabel(_plain(_selected))}'),
-        ),
-      ],
+    );
+  }
+
+  Widget _navButton(
+    BuildContext context, {
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onTap,
+      icon: Icon(icon, size: 18, color: dark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: Colors.transparent,
+        side: BorderSide.none,
+      ),
     );
   }
 }

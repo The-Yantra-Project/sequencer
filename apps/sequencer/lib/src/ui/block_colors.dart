@@ -37,6 +37,21 @@ Color blockText(ColorScheme s, BlockKind k) {
   };
 }
 
+Color _borderColor(ColorScheme s, BlockKind k) {
+  final d = _dark(s);
+  return switch (k) {
+    BlockKind.task =>
+      d ? const Color(0x9909443A) : const Color(0xB3A9DFCF),
+    BlockKind.event =>
+      d ? const Color(0xFF2A3734) : const Color(0x99D6D2C6),
+    BlockKind.travel =>
+      d ? const Color(0x99B45309) : const Color(0xCCFCD34D),
+    BlockKind.missed =>
+      d ? const Color(0x997F1D1D) : const Color(0xCCFECACA),
+    BlockKind.done => d ? const Color(0xFF1E2926) : const Color(0xFFE8E5DC),
+  };
+}
+
 /// Shape-coded as well as colour-coded, so the five kinds stay apart in grayscale.
 IconData blockIcon(BlockKind k) => switch (k) {
   BlockKind.task => Icons.auto_awesome,
@@ -65,24 +80,24 @@ class BlockSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final edge = blockEdge(s, kind);
     final r = BorderRadius.circular(radius);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: blockFill(s, kind),
-        borderRadius: r,
-        border: Border.all(
-          color: edge.withValues(alpha: 0.28),
-          style: BorderStyle.solid,
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: r,
-        child: CustomPaint(
-          painter: _EdgePainter(kind, edge, _dark(s)),
-          child: Padding(
-            padding: padding.copyWith(left: padding.left + 4),
-            child: child,
+    return Opacity(
+      opacity: kind == BlockKind.done ? 0.75 : 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: blockFill(s, kind), borderRadius: r),
+        child: ClipRRect(
+          borderRadius: r,
+          child: CustomPaint(
+            painter: _BlockPainter(
+              kind: kind,
+              edge: blockEdge(s, kind),
+              border: _borderColor(s, kind),
+              radius: radius,
+            ),
+            child: Padding(
+              padding: padding.copyWith(left: padding.left + 4),
+              child: child,
+            ),
           ),
         ),
       ),
@@ -90,24 +105,33 @@ class BlockSurface extends StatelessWidget {
   }
 }
 
-class _EdgePainter extends CustomPainter {
-  _EdgePainter(this.kind, this.color, this.dark);
+class _BlockPainter extends CustomPainter {
+  _BlockPainter({
+    required this.kind,
+    required this.edge,
+    required this.border,
+    required this.radius,
+  });
 
   final BlockKind kind;
-  final Color color;
-  final bool dark;
+  final Color edge;
+  final Color border;
+  final double radius;
   static const double w = 4;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color;
+    final p = Paint()
+      ..color = edge
+      ..style = PaintingStyle.fill;
     switch (kind) {
       case BlockKind.travel:
+        canvas.drawRect(Rect.fromLTWH(0, 0, w, size.height), p);
         final alt = Paint()
-          ..color = dark ? const Color(0xFF5C3A12) : const Color(0xFFFDE68A);
-        for (var y = -w; y < size.height; y += 6) {
-          canvas.drawRect(Rect.fromLTWH(0, y, w, 3), p);
-          canvas.drawRect(Rect.fromLTWH(0, y + 3, w, 3), alt);
+          ..color = const Color(0xFFFDE68A)
+          ..strokeWidth = 3;
+        for (var y = -4.0; y < size.height + 8; y += 8.5) {
+          canvas.drawLine(const Offset(0, 0) + Offset(0, y), Offset(w, y - 4), alt);
         }
       case BlockKind.missed:
         for (var y = 0.0; y < size.height; y += 8) {
@@ -116,9 +140,39 @@ class _EdgePainter extends CustomPainter {
       default:
         canvas.drawRect(Rect.fromLTWH(0, 0, w, size.height), p);
     }
+
+    final rr = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0.5, 0.5, size.width - 1, size.height - 1),
+      Radius.circular(radius <= 0.5 ? 0 : radius - 0.5),
+    );
+    final bp = Paint()
+      ..color = border
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    if (kind == BlockKind.travel) {
+      _dash(canvas, Path()..addRRect(rr), bp, 4, 3);
+    } else {
+      canvas.drawRRect(rr, bp);
+    }
+  }
+
+  void _dash(Canvas canvas, Path path, Paint paint, double on, double off) {
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(
+          metric.extractPath(d, (d + on).clamp(0, metric.length)),
+          paint,
+        );
+        d += on + off;
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(_EdgePainter old) =>
-      old.kind != kind || old.color != color || old.dark != dark;
+  bool shouldRepaint(_BlockPainter old) =>
+      old.kind != kind ||
+      old.edge != edge ||
+      old.border != border ||
+      old.radius != radius;
 }

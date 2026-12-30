@@ -4,6 +4,7 @@ import 'package:sequencer_core/sequencer_core.dart';
 import '../controller.dart';
 import 'day_items.dart';
 import 'format.dart';
+import 'theme.dart';
 
 DateTime _plain(LocalDate d) => DateTime(d.year, d.month, d.day);
 
@@ -50,6 +51,7 @@ class _AgendaPaneState extends State<AgendaPane> {
   @override
   Widget build(BuildContext context) {
     final c = AppScope.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final s = Theme.of(context).colorScheme;
     final a = c.agenda;
     if (a == null) {
@@ -66,6 +68,7 @@ class _AgendaPaneState extends State<AgendaPane> {
     final today = _plain(c.today);
     final days = a.days;
     _keys.removeWhere((k, _) => !days.contains(k));
+    final divider = dark ? const Color(0xFF1E2926) : const Color(0xFFE8E5DC);
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
         controller: _scroll,
@@ -89,38 +92,48 @@ class _AgendaPaneState extends State<AgendaPane> {
                   ),
                 ),
               ),
-            for (final d in days) ...[
-              Builder(
-                builder: (context) {
-                  final date = _plain(d);
-                  final isToday = date == today;
-                  return Padding(
-                    key: _keys.putIfAbsent(d, GlobalKey.new),
-                    padding: const EdgeInsets.only(top: 12, bottom: 4),
-                    child: Row(
+            for (final d in days)
+              Padding(
+                key: _keys.putIfAbsent(d, GlobalKey.new),
+                padding: const EdgeInsets.only(top: 8),
+                child: Builder(
+                  builder: (context) {
+                    final date = _plain(d);
+                    final isToday = date == today;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Flexible(
-                          child: Text(
-                            '${dayLabel(date)}${isToday ? ' · today' : ''}',
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w800,
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                '${dayLabel(date)}${isToday ? ' · today' : ''}',
+                                overflow: TextOverflow.ellipsis,
+                                style: displayFont(
+                                  size: 12,
+                                  weight: FontWeight.w700,
+                                ).copyWith(
                                   color: isToday
-                                      ? s.primary
-                                      : s.onSurfaceVariant,
+                                      ? (dark
+                                            ? const Color(0xFF72C7B0)
+                                            : const Color(0xFF095548))
+                                      : (dark
+                                            ? const Color(0xFF94A3B8)
+                                            : const Color(0xFF475569)),
                                 ),
-                          ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(child: Container(height: 1, color: divider)),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(child: Divider(color: s.outlineVariant)),
+                        const SizedBox(height: 8),
+                        for (final b in a.on(d)) DayItemTile(b),
                       ],
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-              for (final b in a.on(d)) DayItemTile(b),
-            ],
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
