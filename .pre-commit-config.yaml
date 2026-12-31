@@ -1,0 +1,101 @@
+# Git hooks. Install with: uv run pre-commit install
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+minimum_pre_commit_version: "4.0.0"
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      # Generated files are left to their generators.
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        exclude: ^(apps/sequencer/assets/weights\.json|tools/train/artifacts/|packages/core/test/fixtures/|packages/data/drift_schemas/|apps/sequencer/lib/src/.*\.g\.dart|packages/data/lib/src/.*\.g\.dart)
+      - id: end-of-file-fixer
+        exclude: ^(apps/sequencer/assets/weights\.json|tools/train/artifacts/|packages/core/test/fixtures/|packages/data/drift_schemas/|apps/sequencer/lib/src/.*\.g\.dart|packages/data/lib/src/.*\.g\.dart)
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: \.bat$
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-xml
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: detect-private-key
+      - id: forbid-new-submodules
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [--baseline, .secrets.baseline]
+        exclude: ^(uv\.lock|tools/train/uv\.lock|.*pubspec\.lock|tools/train/artifacts/.*)$
+
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.21.1
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^tools/train/
+
+  - repo: local
+    hooks:
+      - id: google-api-key
+        name: no Google API keys
+        description: Maps keys are typed into the app's settings and never committed.
+        language: pygrep
+        entry: AIza[0-9A-Za-z_-]{35}
+        exclude: ^\.pre-commit-config\.yaml$
+
+      - id: forbid-secret-files
+        name: no keystores, OAuth client files or local.properties
+        language: fail
+        entry: These files hold signing keys or credentials and must not be committed.
+        files: (\.(jks|keystore|p12|pfx|pem|key)|(^|/)local\.properties|(^|/)key\.properties|(^|/)client_secret.*\.json|(^|/)google-services\.json)$
+
+      - id: dart-format
+        name: format Dart (dart format, auto-fixes)
+        language: system
+        entry: dart format
+        types: [dart]
+        exclude: \.g\.dart$
+
+      - id: analyze
+        name: analyze Dart and Python (dart analyze, flutter analyze, ruff)
+        language: system
+        entry: scripts/check.sh analyze
+        pass_filenames: false
+        files: \.(dart|py)$|(^|/)(pubspec|analysis_options)\.yaml$
+
+      - id: dart-tests
+        name: unit tests (pure-Dart packages)
+        language: system
+        entry: scripts/check.sh test-dart
+        pass_filenames: false
+        files: ^packages/.*\.(dart|yaml|json)$
+
+      - id: python-tests
+        name: unit tests (scorer training)
+        language: system
+        entry: scripts/check.sh test-py
+        pass_filenames: false
+        files: ^tools/train/.*\.(py|toml)$
+
+      - id: app-tests
+        name: widget tests (Flutter app)
+        language: system
+        entry: scripts/check.sh test-app
+        pass_filenames: false
+        files: ^(apps/sequencer|packages)/.*\.(dart|yaml|json)$
+        stages: [pre-push]

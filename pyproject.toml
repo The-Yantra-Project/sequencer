@@ -1,0 +1,29 @@
+# Developer tooling for the repo (git hooks, release automation). Nothing here is shipped.
+# The release version lives in git tags (see [tool.commitizen]); project.version is unused.
+
+[project]
+name = "sequencer-tooling"
+version = "0"
+requires-python = ">=3.15"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+version_provider = "scm"
+tag_format = "v$version"
+version_scheme = "semver2"
+major_version_zero = true
+update_changelog_on_bump = true
+changelog_file = "CHANGELOG.md"
+changelog_incremental = true
+bump_message = "chore(release): v$new_version"
+
+[dependency-groups]
+dev = [
+    "commitizen>=4.21.3",
+    "detect-secrets>=1.5.0",
+    "pre-commit>=4.7.0",
+]

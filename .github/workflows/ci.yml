@@ -1,0 +1,66 @@
+# Format, lint and test on every push to main and every pull request.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          cache: true
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Resolve packages
+        run: scripts/check.sh get
+
+      - name: Format, lint and test
+        run: scripts/check.sh all
+
+  hooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Repository hooks (whitespace, secrets, key files)
+        run: uv run pre-commit run --all-files --hook-stage pre-commit
+        env:
+          SKIP: dart-format,analyze,dart-tests,python-tests
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Build a release APK (debug-signed)
+        working-directory: apps/sequencer
+        run: |
+          flutter pub get
+          flutter build apk --release

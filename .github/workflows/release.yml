@@ -1,0 +1,136 @@
+# Run by hand from the Actions tab: checks the code, bumps the version from the commits since the
+# last tag, builds the signed Android APK, the Linux bundle and the web build, then pushes the
+# release commit and tag and publishes the release.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      increment:
+        description: "Version bump (auto reads the commits since the last tag)"
+        type: choice
+        options: [auto, PATCH, MINOR, MAJOR]
+        default: auto
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version comes from git tags
+
+      - name: Check the signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SEQUENCER_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SEQUENCER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SEQUENCER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SEQUENCER_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Repository secret for $name is missing"; exit 1; fi
+          done
+
+      - uses: astral-sh/setup-uv@v6
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Format, lint and test
+        run: |
+          scripts/check.sh get
+          scripts/check.sh all
+
+      - name: Bump the version
+        id: bump
+        env:
+          INCREMENT: ${{ inputs.increment }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$INCREMENT" = auto ]; then
+            uv run cz bump --yes
+          else
+            uv run cz bump --yes --increment "$INCREMENT"
+          fi
+          tag=$(git describe --tags --abbrev=0)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "build=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SEQUENCER_KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+
+      - name: Build the Android APK
+        working-directory: apps/sequencer
+        env:
+          SEQUENCER_KEYSTORE: ${{ runner.temp }}/release.jks
+          SEQUENCER_KEYSTORE_PASSWORD: ${{ secrets.SEQUENCER_KEYSTORE_PASSWORD }}
+          SEQUENCER_KEY_ALIAS: ${{ secrets.SEQUENCER_KEY_ALIAS }}
+          SEQUENCER_KEY_PASSWORD: ${{ secrets.SEQUENCER_KEY_PASSWORD }}
+          VERSION: ${{ steps.bump.outputs.version }}
+          BUILD: ${{ steps.bump.outputs.build }}
+        run: flutter build apk --release --build-name "$VERSION" --build-number "$BUILD"
+
+      - name: Build the web app
+        working-directory: apps/sequencer
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+          BUILD: ${{ steps.bump.outputs.build }}
+        run: |
+          flutter build web --release --no-web-resources-cdn --web-content-hash \
+            --build-name "$VERSION" --build-number "$BUILD"
+
+      - name: Build the Linux app
+        working-directory: apps/sequencer
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+          BUILD: ${{ steps.bump.outputs.build }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libjsoncpp-dev
+          flutter build linux --release --build-name "$VERSION" --build-number "$BUILD"
+
+      - name: Name the files
+        env:
+          TAG: ${{ steps.bump.outputs.tag }}
+        run: |
+          mkdir out
+          cp apps/sequencer/build/app/outputs/flutter-apk/app-release.apk "out/Sequencer-${TAG}-android.apk"
+          (cd apps/sequencer/build/web && zip -qr "../../../../out/Sequencer-${TAG}-web.zip" .)
+          tar -czf "out/Sequencer-${TAG}-linux-x64.tar.gz" -C apps/sequencer/build/linux/x64/release/bundle .
+          (cd out && sha256sum * > SHA256SUMS)
+
+      # Pushed only after a good build, so a failed run leaves no tag behind.
+      - name: Push the release commit and tag
+        env:
+          TAG: ${{ steps.bump.outputs.tag }}
+        run: git push --atomic origin "HEAD:${GITHUB_REF_NAME}" "$TAG"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.bump.outputs.tag }}
+        run: |
+          # commitizen headings read "## X.Y.Z (date)" or "## vX.Y.Z (date)"; keep just this version's section.
+          ver="${TAG#v}"
+          awk -v ver="$ver" '/^## / { if (found) exit; if ($2 == ver || $2 == "v" ver) found = 1 } found' CHANGELOG.md > notes.md || true
+          [ -s notes.md ] || echo "Sequencer ${TAG}" > notes.md
+          gh release create "$TAG" out/* --title "Sequencer ${TAG}" --notes-file notes.md

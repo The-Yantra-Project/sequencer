@@ -110,3 +110,7 @@ uv run sequencer-fixtures --out ../../packages/core/test/fixtures
 ```
 
 The Dart port has a parity test against the exported weights, so run the core tests after.
+
+## Contributing and releases
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks, git hooks and how to cut a release.
