@@ -90,7 +90,12 @@ class GoogleConnection implements CalendarConnection {
   @override
   Future<void> saveClient(String clientId, String clientSecret) async {
     await _secrets.write(_idKey, clientId.trim());
-    await _secrets.write(_secretKey, clientSecret.trim());
+    final secret = clientSecret.trim();
+    if (secret.isEmpty) {
+      await _secrets.delete(_secretKey);
+    } else {
+      await _secrets.write(_secretKey, secret);
+    }
   }
 
   @override

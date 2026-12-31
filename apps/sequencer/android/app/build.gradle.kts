@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.sequencer.sequencer"
+    namespace = "dev.yantra.sequencer"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +15,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.sequencer.sequencer"
+        applicationId = "io.github.the_yantra_project.sequencer"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,11 +28,23 @@ android {
         versionName = flutter.versionName
     }
 
+    // The release workflow supplies the keystore through the environment; local release builds
+    // without it are signed with the debug key so `flutter run --release` keeps working.
+    val releaseKeystore = System.getenv("SEQUENCER_KEYSTORE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("SEQUENCER_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SEQUENCER_KEY_ALIAS")
+                keyPassword = System.getenv("SEQUENCER_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 }

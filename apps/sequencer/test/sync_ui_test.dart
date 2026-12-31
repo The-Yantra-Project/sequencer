@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -126,6 +127,13 @@ void main() {
   tearDown(() async => env.db.close());
 
   group('signing in', () {
+    testWidgets('on Android there is no secret to enter', (t) async {
+      await start(t, hasClient: false);
+      await openSettings(t);
+      expect(find.textContaining('type Android'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Client secret'), findsNothing);
+    });
+
     testWidgets(
       'without a client the steps are shown, and filling them in signs in and syncs',
       (t) async {
@@ -141,6 +149,8 @@ void main() {
             );
           },
         );
+        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
         await openSettings(t);
         expect(find.text('Google Calendar'), findsOneWidget);
         expect(find.textContaining('Desktop app'), findsOneWidget);

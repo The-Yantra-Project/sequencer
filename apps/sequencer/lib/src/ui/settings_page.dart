@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:sequencer_core/sequencer_core.dart';
 
@@ -29,11 +29,10 @@ class _SettingsPageState extends State<SettingsPage> {
   ];
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(
-        builder: (context, box) =>
-            box.maxWidth >= 840 ? _desktop(context) : _phone(context),
-      );
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) =>
+        box.maxWidth >= 840 ? _desktop(context) : _phone(context),
+  );
 
   Widget _desktop(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -71,14 +70,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
                 child: Text(
                   'PREFERENCES',
-                  style: mono(
-                    context,
-                    size: 10,
-                    weight: FontWeight.w500,
-                  ).copyWith(
-                    letterSpacing: 0.8,
-                    color: dark ? slate400 : slate400,
-                  ),
+                  style: mono(context, size: 10, weight: FontWeight.w500)
+                      .copyWith(
+                        letterSpacing: 0.8,
+                        color: dark ? slate400 : slate400,
+                      ),
                 ),
               ),
               for (var i = 0; i < _desktopSections.length; i++)
@@ -86,9 +82,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Material(
                     color: i == _section
-                        ? (dark
-                              ? spruce900.withValues(alpha: 0.6)
-                              : spruce100)
+                        ? (dark ? spruce900.withValues(alpha: 0.6) : spruce100)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                     child: InkWell(
@@ -179,17 +173,15 @@ class _SettingsPageState extends State<SettingsPage> {
             const SectionLabel('Scheduler'),
             _SettingsGroup(
               padding: const EdgeInsets.all(14),
-              children: [
-                _SchedulerPanel(desktop: false),
-              ],
+              children: [_SchedulerPanel(desktop: false)],
             ),
             const SizedBox(height: 20),
             Text(
               'Google Calendar',
-              style: mono(context, size: 10.5).copyWith(
-                letterSpacing: 0.8,
-                color: slate400,
-              ),
+              style: mono(
+                context,
+                size: 10.5,
+              ).copyWith(letterSpacing: 0.8, color: slate400),
             ),
             const SizedBox(height: 8),
             _SettingsGroup(
@@ -226,9 +218,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _open(BuildContext context, Widget page) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 }
 
@@ -251,8 +241,10 @@ class _DesktopDetail extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: displayFont(size: 18, weight: FontWeight.w700)
-                    .copyWith(color: scheme.onSurface),
+                style: displayFont(
+                  size: 18,
+                  weight: FontWeight.w700,
+                ).copyWith(color: scheme.onSurface),
               ),
               const SizedBox(height: 16),
               Container(
@@ -347,8 +339,11 @@ class _SettingsRow extends StatelessWidget {
                   Text(
                     title,
                     style: monoTitle
-                        ? mono(context, size: 12, weight: FontWeight.w600)
-                              .copyWith(color: scheme.onSurface)
+                        ? mono(
+                            context,
+                            size: 12,
+                            weight: FontWeight.w600,
+                          ).copyWith(color: scheme.onSurface)
                         : TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -395,9 +390,7 @@ class _MiniWeekBars extends StatelessWidget {
               ? (d >= 6 ? amber500 : spruce400)
               : (d >= 6 ? amber500 : spruce600)
         else
-          dark
-          ? obsidian700
-          : paper300,
+          dark ? obsidian700 : paper300,
     ];
     return SizedBox(
       width: 144,
@@ -479,9 +472,7 @@ class _SchedulerPanel extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: dark
-                ? obsidian800
-                : paper200.withValues(alpha: 0.8),
+            color: dark ? obsidian800 : paper200.withValues(alpha: 0.8),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -525,13 +516,9 @@ class _SchedulerPanel extends StatelessWidget {
             margin: const EdgeInsets.only(top: 12),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: dark
-                  ? amber950.withValues(alpha: 0.5)
-                  : amber50,
+              color: dark ? amber950.withValues(alpha: 0.5) : amber50,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: dark ? amber800 : amber200,
-              ),
+              border: Border.all(color: dark ? amber800 : amber200),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -600,10 +587,7 @@ class _SchedulerPanel extends StatelessWidget {
           padding: const EdgeInsets.only(top: 2),
           child: Text(
             'After a rejection, at most ${s.maxQuestionsPerWeek} a week. You can always skip it.',
-            style: TextStyle(
-              fontSize: 10.5,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
           ),
         ),
       ],
@@ -719,8 +703,10 @@ class _ConfigPageState extends State<ConfigPage> {
         if (widget.embedded) ...[
           Text(
             'Advanced · config.toml',
-            style: displayFont(size: 16, weight: FontWeight.w700)
-                .copyWith(color: scheme.onSurface),
+            style: displayFont(
+              size: 16,
+              weight: FontWeight.w700,
+            ).copyWith(color: scheme.onSurface),
           ),
           const SizedBox(height: 2),
           Text(
@@ -762,10 +748,7 @@ class _ConfigPageState extends State<ConfigPage> {
               borderSide: const BorderSide(color: spruce400, width: 1.5),
             ),
             labelText: 'Settings (TOML)',
-            labelStyle: mono(
-              context,
-              size: 11,
-            ).copyWith(color: slate400),
+            labelStyle: mono(context, size: 11).copyWith(color: slate400),
             floatingLabelStyle: mono(
               context,
               size: 11,
@@ -847,6 +830,9 @@ class _GoogleSectionState extends State<_GoogleSection> {
   final _id = TextEditingController();
   final _secret = TextEditingController();
 
+  static bool get _android =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
   @override
   void dispose() {
     _id.dispose();
@@ -905,9 +891,7 @@ class _GoogleSectionState extends State<_GoogleSection> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: dark
-                    ? spruce900.withValues(alpha: 0.6)
-                    : spruce100,
+                color: dark ? spruce900.withValues(alpha: 0.6) : spruce100,
               ),
               child: Text(
                 initials,
@@ -934,9 +918,10 @@ class _GoogleSectionState extends State<_GoogleSection> {
                   const SizedBox(height: 1),
                   Text(
                     'Connected',
-                    style: mono(context, size: 10.5).copyWith(
-                      color: emerald600,
-                    ),
+                    style: mono(
+                      context,
+                      size: 10.5,
+                    ).copyWith(color: emerald600),
                   ),
                 ],
               ),
@@ -960,10 +945,7 @@ class _GoogleSectionState extends State<_GoogleSection> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               'Last sync: ${c.lastSyncSummary}.',
-              style: TextStyle(
-                fontSize: 11,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
           ),
         const SizedBox(height: 12),
@@ -1034,10 +1016,7 @@ class _GoogleSectionState extends State<_GoogleSection> {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             'It also syncs when you come back to the app. A closed app does not sync.',
-            style: TextStyle(
-              fontSize: 10.5,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
           ),
         ),
         const SizedBox(height: 12),
@@ -1076,6 +1055,8 @@ class _GoogleSectionState extends State<_GoogleSection> {
           Text(
             kIsWeb
                 ? '2. Under APIs and services, Credentials, create an OAuth client ID of the type Web application.'
+                : _android
+                ? '2. Under APIs and services, Credentials, create an OAuth client ID of the type Android. Use the package name io.github.the_yantra_project.sequencer and your signing key\'s SHA-1, then turn on Enable custom URI scheme under Advanced settings.'
                 : '2. Under APIs and services, Credentials, create an OAuth client ID of the type Desktop app.',
             style: const TextStyle(fontSize: 11, height: 1.35),
           ),
@@ -1088,7 +1069,12 @@ class _GoogleSectionState extends State<_GoogleSection> {
               '4. Paste its client ID here. There is no secret to paste. In a browser, signing in lasts about an hour, and then you sign in again. Your data stays.',
               style: TextStyle(fontSize: 11, height: 1.35),
             ),
-          ] else
+          ] else if (_android)
+            const Text(
+              '3. Paste its client ID here. Android clients have no secret.',
+              style: TextStyle(fontSize: 11, height: 1.35),
+            )
+          else
             const Text(
               '3. Paste its client ID and secret here. They stay on this device.',
               style: TextStyle(fontSize: 11, height: 1.35),
@@ -1102,7 +1088,7 @@ class _GoogleSectionState extends State<_GoogleSection> {
               isDense: true,
             ),
           ),
-          if (!kIsWeb) ...[
+          if (!kIsWeb && !_android) ...[
             const SizedBox(height: 8),
             TextField(
               controller: _secret,
