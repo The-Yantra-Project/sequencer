@@ -10,11 +10,7 @@ enum TaskInputVariant { weekHeader, queuePhone, queueDesktop }
 /// A single-line todo.txt composer, styled for each of the three desktop and
 /// phone header layouts.
 class TaskInputForm extends StatefulWidget {
-  const TaskInputForm({
-    super.key,
-    required this.variant,
-    this.onAdded,
-  });
+  const TaskInputForm({super.key, required this.variant, this.onAdded});
 
   final TaskInputVariant variant;
   final VoidCallback? onAdded;
@@ -47,9 +43,7 @@ class _TaskInputFormState extends State<TaskInputForm> {
     if (task.row.durationMin == null) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text(
-            'Added. Add dur:1h so it can be scheduled.',
-          ),
+          content: Text('Added. Add dur:1h so it can be scheduled.'),
         ),
       );
     }
@@ -66,9 +60,10 @@ class _TaskInputFormState extends State<TaskInputForm> {
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => _add(),
       onChanged: (_) => setState(() {}),
-      style: mono(context, size: 12).copyWith(
-        color: dark ? slate100 : slate900,
-      ),
+      style: mono(
+        context,
+        size: 12,
+      ).copyWith(color: dark ? slate100 : slate900),
       decoration: InputDecoration(
         isDense: true,
         filled: false,
@@ -77,11 +72,9 @@ class _TaskInputFormState extends State<TaskInputForm> {
         focusedBorder: InputBorder.none,
         contentPadding: EdgeInsets.zero,
         hintText: switch (widget.variant) {
-          TaskInputVariant.weekHeader =>
-            'Add a task in todo.txt… e.g. (A) Write report +work @deep dur:2h due:2026-12-30',
+          TaskInputVariant.weekHeader => 'Add a task in todo.txt… e.g. (A) Write report +work @deep dur:2h due:2026-12-30',
           TaskInputVariant.queuePhone => '(A) Task +proj @deep dur:1h',
-          TaskInputVariant.queueDesktop =>
-            '(A) Write proposal +work @deep dur:90m due:2026-12-30 loc:office by:bike',
+          TaskInputVariant.queueDesktop => '(A) Write proposal +work @deep dur:90m due:2026-12-30 loc:office by:bike',
         },
         hintStyle: mono(context, size: 12).copyWith(
           color: dark ? slate500 : slate400,
@@ -124,9 +117,7 @@ class _TaskInputFormState extends State<TaskInputForm> {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(
-            color: dark
-                ? obsidian850
-                : paper100.withValues(alpha: 0.9),
+            color: dark ? obsidian850 : paper100.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: border),
           ),
@@ -134,8 +125,11 @@ class _TaskInputFormState extends State<TaskInputForm> {
             children: [
               Text(
                 '+',
-                style: mono(context, size: 12, weight: FontWeight.w700)
-                    .copyWith(color: dark ? spruce400 : spruce600),
+                style: mono(
+                  context,
+                  size: 12,
+                  weight: FontWeight.w700,
+                ).copyWith(color: dark ? spruce400 : spruce600),
               ),
               const SizedBox(width: 8),
               Expanded(child: input),
@@ -240,7 +234,6 @@ class _AddTaskBarState extends State<AddTaskBar> {
     }
   }
 
-
   bool _chipAlreadyShown(String tok) {
     if (tok == '(A)' || tok == '(B)' || tok == '(C)') {
       return _parsed.priority != null;
@@ -285,9 +278,10 @@ class _AddTaskBarState extends State<AddTaskBar> {
           const SizedBox(height: 14),
           Text(
             'Add a task',
-            style: displayFont(size: 16, weight: FontWeight.w700).copyWith(
-              color: dark ? slate100 : slate900,
-            ),
+            style: displayFont(
+              size: 16,
+              weight: FontWeight.w700,
+            ).copyWith(color: dark ? slate100 : slate900),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -296,14 +290,16 @@ class _AddTaskBarState extends State<AddTaskBar> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _add(),
             onChanged: (v) => setState(() => _parsed = TodoTask.parse(v)),
-            style: mono(context, size: 12).copyWith(
-              color: dark ? slate100 : slate900,
-            ),
+            style: mono(
+              context,
+              size: 12,
+            ).copyWith(color: dark ? slate100 : slate900),
             decoration: InputDecoration(
               hintText: '(A) Write report +work @deep dur:2h',
-              hintStyle: mono(context, size: 12).copyWith(
-                color: dark ? slate500 : slate400,
-              ),
+              hintStyle: mono(
+                context,
+                size: 12,
+              ).copyWith(color: dark ? slate500 : slate400),
               filled: true,
               fillColor: dark ? obsidian950 : Colors.white,
               contentPadding: const EdgeInsets.symmetric(
@@ -337,28 +333,27 @@ class _AddTaskBarState extends State<AddTaskBar> {
                 'due:2026-12-30',
               ])
                 if (!_chipAlreadyShown(tok))
-                Material(
-                  color: dark
-                      ? obsidian800
-                      : paper200.withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(8),
-                  child: InkWell(
+                  Material(
+                    color: dark ? obsidian800 : paper200.withValues(alpha: 0.8),
                     borderRadius: BorderRadius.circular(8),
-                    onTap: () => _insertToken(tok),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        tok,
-                        style: mono(context, size: 10.5).copyWith(
-                          color: dark ? slate200 : slate700,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _insertToken(tok),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          tok,
+                          style: mono(
+                            context,
+                            size: 10.5,
+                          ).copyWith(color: dark ? slate200 : slate700),
                         ),
                       ),
                     ),
                   ),
-                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -373,9 +368,7 @@ class _AddTaskBarState extends State<AddTaskBar> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: dark
-                      ? amber950.withValues(alpha: 0.4)
-                      : amber50,
+                  color: dark ? amber950.withValues(alpha: 0.4) : amber50,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(

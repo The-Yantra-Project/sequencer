@@ -22,7 +22,8 @@ class DayItemTile extends StatelessWidget {
     final details = b.pinned ? '$base · pinned' : base;
     final title = dark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
     final titleColor = switch (b.kind) {
-      BlockKind.done => dark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+      BlockKind.done =>
+        dark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
       BlockKind.missed =>
         dark ? const Color(0xFFFECACA) : const Color(0xFF7F1D1D),
       _ => title,
@@ -81,11 +82,7 @@ class DayItemTile extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          blockIcon(b.kind),
-                          size: 11,
-                          color: titleColor,
-                        ),
+                        Icon(blockIcon(b.kind), size: 11, color: titleColor),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(

@@ -19,7 +19,8 @@ enum TravelPolicyKind { full, fixed, none }
 class Tasks extends Table {
   TextColumn get id => text()();
   TextColumn get line => text()();
-  TextColumn get status => textEnum<TaskStatus>().withDefault(Constant(TaskStatus.open.name))();
+  TextColumn get status =>
+      textEnum<TaskStatus>().withDefault(Constant(TaskStatus.open.name))();
   TextColumn get priority => text().nullable()();
   TextColumn get due => text().nullable()();
   IntColumn get durationMin => integer().nullable()();
@@ -39,7 +40,9 @@ class Tasks extends Table {
 /// Projects and contexts of a task, one row each.
 @DataClassName('TaskTagRow')
 class TaskTags extends Table {
-  TextColumn get taskId => text().customConstraint('NOT NULL REFERENCES tasks (id) ON DELETE CASCADE')();
+  TextColumn get taskId => text().customConstraint(
+    'NOT NULL REFERENCES tasks (id) ON DELETE CASCADE',
+  )();
   TextColumn get kind => text()();
   TextColumn get value => text()();
 
@@ -53,7 +56,9 @@ class TaskTags extends Table {
 @TableIndex(name: 'placements_start', columns: {#startAt})
 class Placements extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get taskId => text().customConstraint('NOT NULL REFERENCES tasks (id) ON DELETE CASCADE')();
+  TextColumn get taskId => text().customConstraint(
+    'NOT NULL REFERENCES tasks (id) ON DELETE CASCADE',
+  )();
   IntColumn get chunkIdx => integer()();
   IntColumn get chunkCount => integer()();
   DateTimeColumn get startAt => dateTime()();
@@ -102,8 +107,8 @@ class TravelBlocks extends Table {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {fromKey, toKey},
-      ];
+    {fromKey, toKey},
+  ];
 }
 
 /// A fetched travel time, reused until it is too old.
@@ -144,7 +149,9 @@ class Places extends Table {
 /// The contexts a place is the default for.
 @DataClassName('PlaceContextRow')
 class PlaceContexts extends Table {
-  IntColumn get placeId => integer().customConstraint('NOT NULL REFERENCES places (id) ON DELETE CASCADE')();
+  IntColumn get placeId => integer().customConstraint(
+    'NOT NULL REFERENCES places (id) ON DELETE CASCADE',
+  )();
   TextColumn get context => text()();
 
   @override

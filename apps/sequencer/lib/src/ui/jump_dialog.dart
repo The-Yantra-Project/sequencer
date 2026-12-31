@@ -85,15 +85,18 @@ class _JumpDialogState extends State<_JumpDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: dark ? const Color(0xFF2A3734) : const Color(0xFFE8E5DC)),
+        side: BorderSide(
+          color: dark ? const Color(0xFF2A3734) : const Color(0xFFE8E5DC),
+        ),
       ),
       titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       title: Text(
         'Jump to date',
-        style: displayFont(size: 14, weight: FontWeight.w700).copyWith(
-          color: s.onSurface,
-        ),
+        style: displayFont(
+          size: 14,
+          weight: FontWeight.w700,
+        ).copyWith(color: s.onSurface),
       ),
       content: SizedBox(
         width: 340,
@@ -113,8 +116,10 @@ class _JumpDialogState extends State<_JumpDialog> {
                     child: Center(
                       child: Text(
                         monthLabel(_plain(_month)),
-                        style: displayFont(size: 14, weight: FontWeight.w700)
-                            .copyWith(color: s.onSurface),
+                        style: displayFont(
+                          size: 14,
+                          weight: FontWeight.w700,
+                        ).copyWith(color: s.onSurface),
                       ),
                     ),
                   ),
@@ -136,9 +141,10 @@ class _JumpDialogState extends State<_JumpDialog> {
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Text(
                             i,
-                            style: mono(context, size: 10).copyWith(
-                              color: muted,
-                            ),
+                            style: mono(
+                              context,
+                              size: 10,
+                            ).copyWith(color: muted),
                           ),
                         ),
                       ),
@@ -190,19 +196,20 @@ class _JumpDialogState extends State<_JumpDialog> {
                                             Text(
                                               '${d.day}',
                                               softWrap: false,
-                                              style: mono(
-                                                context,
-                                                size: 11,
-                                                weight: isSelected
-                                                    ? FontWeight.w700
-                                                    : FontWeight.w500,
-                                              ).copyWith(
-                                                color: isSelected
-                                                    ? Colors.white
-                                                    : (isToday
-                                                          ? s.primary
-                                                          : s.onSurface),
-                                              ),
+                                              style:
+                                                  mono(
+                                                    context,
+                                                    size: 11,
+                                                    weight: isSelected
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w500,
+                                                  ).copyWith(
+                                                    color: isSelected
+                                                        ? Colors.white
+                                                        : (isToday
+                                                              ? s.primary
+                                                              : s.onSurface),
+                                                  ),
                                             ),
                                             const SizedBox(height: 1),
                                             Container(
@@ -307,7 +314,11 @@ class _JumpDialogState extends State<_JumpDialog> {
     return IconButton(
       tooltip: tooltip,
       onPressed: onTap,
-      icon: Icon(icon, size: 18, color: dark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+      icon: Icon(
+        icon,
+        size: 18,
+        color: dark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+      ),
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
       style: IconButton.styleFrom(

@@ -49,12 +49,12 @@ class TokenSet {
   });
 
   factory TokenSet.fromJson(Map<String, dynamic> j) => TokenSet(
-        accessToken: j['access_token'] as String,
-        refreshToken: j['refresh_token'] as String?,
-        expiresAt: DateTime.parse(j['expires_at'] as String).toUtc(),
-        scope: (j['scope'] as String?) ?? '',
-        email: j['email'] as String?,
-      );
+    accessToken: j['access_token'] as String,
+    refreshToken: j['refresh_token'] as String?,
+    expiresAt: DateTime.parse(j['expires_at'] as String).toUtc(),
+    scope: (j['scope'] as String?) ?? '',
+    email: j['email'] as String?,
+  );
 
   final String accessToken;
 
@@ -65,14 +65,15 @@ class TokenSet {
   final String? email;
 
   Map<String, dynamic> toJson() => {
-        'access_token': accessToken,
-        'refresh_token': refreshToken,
-        'expires_at': expiresAt.toUtc().toIso8601String(),
-        'scope': scope,
-        'email': email,
-      };
+    'access_token': accessToken,
+    'refresh_token': refreshToken,
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    'scope': scope,
+    'email': email,
+  };
 
-  bool expiresWithin(DateTime now, Duration margin) => !expiresAt.isAfter(now.add(margin));
+  bool expiresWithin(DateTime now, Duration margin) =>
+      !expiresAt.isAfter(now.add(margin));
 }
 
 /// Where tokens are kept between runs.
@@ -121,30 +122,40 @@ String _b64(List<int> bytes) => base64Url.encode(bytes).replaceAll('=', '');
 /// first; the verifier proves later that the same app is asking for tokens.
 ({String verifier, String challenge}) newPkce(Random random) {
   final verifier = _b64(List.generate(48, (_) => random.nextInt(256)));
-  return (verifier: verifier, challenge: _b64(sha256.convert(utf8.encode(verifier)).bytes));
+  return (
+    verifier: verifier,
+    challenge: _b64(sha256.convert(utf8.encode(verifier)).bytes),
+  );
 }
 
 /// A random value that ties a sign-in response to the request that began it.
-String newState(Random random) => _b64(List.generate(24, (_) => random.nextInt(256)));
+String newState(Random random) =>
+    _b64(List.generate(24, (_) => random.nextInt(256)));
 
 /// The address the user is sent to in order to approve access.
-Uri authorizationUrl(OAuthConfig c, {required String redirectUri, required String challenge, required String state}) =>
-    Uri.parse(c.authEndpoint).replace(queryParameters: {
-      'client_id': c.clientId,
-      'redirect_uri': redirectUri,
-      'response_type': 'code',
-      'scope': c.scopes.join(' '),
-      'code_challenge': challenge,
-      'code_challenge_method': 'S256',
-      'state': state,
-      'access_type': 'offline',
-      'prompt': 'consent',
-    });
+Uri authorizationUrl(
+  OAuthConfig c, {
+  required String redirectUri,
+  required String challenge,
+  required String state,
+}) => Uri.parse(c.authEndpoint).replace(
+  queryParameters: {
+    'client_id': c.clientId,
+    'redirect_uri': redirectUri,
+    'response_type': 'code',
+    'scope': c.scopes.join(' '),
+    'code_challenge': challenge,
+    'code_challenge_method': 'S256',
+    'state': state,
+    'access_type': 'offline',
+    'prompt': 'consent',
+  },
+);
 
 /// Gets, refreshes and revokes tokens.
 class OAuthTokens {
   OAuthTokens(this.config, this.store, this._http, {DateTime Function()? clock})
-      : _now = clock ?? (() => DateTime.now().toUtc());
+    : _now = clock ?? (() => DateTime.now().toUtc());
 
   final OAuthConfig config;
   final TokenStore store;
@@ -157,7 +168,9 @@ class OAuthTokens {
     final parts = idToken.split('.');
     if (parts.length < 2) return null;
     try {
-      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1])))) as Map<String, dynamic>;
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      ) as Map<String, dynamic>;
       return payload['email'] as String?;
     } on FormatException {
       return null;
@@ -165,33 +178,49 @@ class OAuthTokens {
   }
 
   Future<Map<String, dynamic>> _post(Map<String, String> form) async {
-    final r = await _http.post(Uri.parse(config.tokenEndpoint), body: {
-      'client_id': config.clientId,
-      'client_secret': ?config.clientSecret,
-      ...form,
-    });
+    final r = await _http.post(
+      Uri.parse(config.tokenEndpoint),
+      body: {
+        'client_id': config.clientId,
+        'client_secret': ?config.clientSecret,
+        ...form,
+      },
+    );
     Map<String, dynamic> body;
     try {
       body = jsonDecode(r.body) as Map<String, dynamic>;
     } on FormatException {
-      throw OAuthException('Google sent an unreadable answer (${r.statusCode})');
+      throw OAuthException(
+        'Google sent an unreadable answer (${r.statusCode})',
+      );
     }
     if (r.statusCode == 200) return body;
     final error = body['error'] as String? ?? 'error';
-    if (error == 'invalid_grant') throw const SignedOut('Google no longer accepts this sign-in. Sign in again.');
+    if (error == 'invalid_grant') {
+      throw const SignedOut(
+        'Google no longer accepts this sign-in. Sign in again.',
+      );
+    }
     throw OAuthException('${body['error_description'] ?? error}');
   }
 
-  TokenSet _fromResponse(Map<String, dynamic> j, {TokenSet? previous}) => TokenSet(
+  TokenSet _fromResponse(Map<String, dynamic> j, {TokenSet? previous}) =>
+      TokenSet(
         accessToken: j['access_token'] as String,
         refreshToken: (j['refresh_token'] as String?) ?? previous?.refreshToken,
-        expiresAt: _now().add(Duration(seconds: (j['expires_in'] as num?)?.toInt() ?? 3600)),
+        expiresAt: _now().add(
+          Duration(seconds: (j['expires_in'] as num?)?.toInt() ?? 3600),
+        ),
         scope: (j['scope'] as String?) ?? previous?.scope ?? '',
         email: _emailOf(j['id_token'] as String?) ?? previous?.email,
       );
 
   /// Trades the code Google sent back for tokens, and keeps them.
-  Future<TokenSet> exchange({required String code, required String verifier, required String redirectUri}) async {
+  Future<TokenSet> exchange({
+    required String code,
+    required String verifier,
+    required String redirectUri,
+  }) async {
     final body = await _post({
       'grant_type': 'authorization_code',
       'code': code,
@@ -200,7 +229,9 @@ class OAuthTokens {
     });
     final tokens = _fromResponse(body);
     if (tokens.refreshToken == null) {
-      throw const OAuthException('Google did not allow the app to stay signed in. Try again and approve every request.');
+      throw const OAuthException(
+        'Google did not allow the app to stay signed in. Try again and approve every request.',
+      );
     }
     await store.write(tokens);
     return tokens;
@@ -210,7 +241,9 @@ class OAuthTokens {
   Future<String> accessToken({bool force = false}) async {
     final current = await store.read();
     if (current == null) throw const SignedOut();
-    if (!force && !current.expiresWithin(_now(), const Duration(seconds: 60))) return current.accessToken;
+    if (!force && !current.expiresWithin(_now(), const Duration(seconds: 60))) {
+      return current.accessToken;
+    }
     return (await _refresh(current)).accessToken;
   }
 
@@ -219,7 +252,10 @@ class OAuthTokens {
       try {
         final refresh = current.refreshToken;
         if (refresh == null) throw const SignedOut();
-        final body = await _post({'grant_type': 'refresh_token', 'refresh_token': refresh});
+        final body = await _post({
+          'grant_type': 'refresh_token',
+          'refresh_token': refresh,
+        });
         final next = _fromResponse(body, previous: current);
         await store.write(next);
         return next;
@@ -251,7 +287,10 @@ class OAuthTokens {
     final token = t?.refreshToken ?? t?.accessToken;
     if (token == null) return;
     try {
-      await _http.post(Uri.parse(config.revokeEndpoint), body: {'token': token});
+      await _http.post(
+        Uri.parse(config.revokeEndpoint),
+        body: {'token': token},
+      );
     } on Object {
       // Offline: the local sign-in is gone either way.
     }
@@ -261,13 +300,16 @@ class OAuthTokens {
 /// An HTTP client that signs each request, and signs in again once if Google
 /// says the token is no longer good.
 class AuthorizedClient extends http.BaseClient {
-  AuthorizedClient(this._tokens, [http.Client? inner]) : _inner = inner ?? http.Client();
+  AuthorizedClient(this._tokens, [http.Client? inner])
+    : _inner = inner ?? http.Client();
 
   final OAuthTokens _tokens;
   final http.Client _inner;
 
   http.BaseRequest _copy(http.BaseRequest r) {
-    if (r is! http.Request) throw StateError('Only simple requests can be sent again');
+    if (r is! http.Request) {
+      throw StateError('Only simple requests can be sent again');
+    }
     return http.Request(r.method, r.url)
       ..headers.addAll(r.headers)
       ..bodyBytes = r.bodyBytes
@@ -281,7 +323,8 @@ class AuthorizedClient extends http.BaseClient {
     final response = await _inner.send(request);
     if (response.statusCode != 401 || retry == null) return response;
     await response.stream.drain<void>();
-    retry.headers['authorization'] = 'Bearer ${await _tokens.accessToken(force: true)}';
+    retry.headers['authorization'] =
+        'Bearer ${await _tokens.accessToken(force: true)}';
     return _inner.send(retry);
   }
 

@@ -22,15 +22,34 @@ List<String> _names() {
   }
   for (final k in kinds) {
     for (var i = 0; i < _bands.length - 1; i++) {
-      n.add('${k}_${_bands[i].toString().padLeft(2, '0')}_${_bands[i + 1].toString().padLeft(2, '0')}');
+      n.add(
+        '${k}_${_bands[i].toString().padLeft(2, '0')}_${_bands[i + 1].toString().padLeft(2, '0')}',
+      );
     }
   }
-  n.addAll(['earliness', 'earliness_x_priority', 'in_window', 'outside_window']);
-  n.addAll(['slack', 'last_day', 'gap_before', 'gap_after', 'adjacent', 'tight']);
+  n.addAll([
+    'earliness',
+    'earliness_x_priority',
+    'in_window',
+    'outside_window',
+  ]);
+  n.addAll([
+    'slack',
+    'last_day',
+    'gap_before',
+    'gap_after',
+    'adjacent',
+    'tight',
+  ]);
   n.addAll(['day_load', 'long_morning', 'long_evening', 'lunch_overlap']);
   n.addAll(['is_resched', 'days_late', 'same_tod', 'same_day']);
   n.addAll(['deep_day_total', 'deep_over_cap', 'slack_violation']);
-  n.addAll(['travel_before', 'travel_after', 'same_place_prev', 'same_place_next']);
+  n.addAll([
+    'travel_before',
+    'travel_after',
+    'same_place_prev',
+    'same_place_next',
+  ]);
   n.addAll(['same_kind_prev', 'same_kind_next', 'after_big', 'before_big']);
   n.addAll(['deep_after_big', 'deep_before_big', 'overrun_no_gap']);
   n.addAll(['has_dep', 'dep_days', 'shared_late', 'shared_same_day']);
@@ -82,10 +101,17 @@ List<List<double>> buildFeatures(
     var inWindow = 0.0;
     var outside = 0.0;
     if (task.window != null) {
-      inWindow = _b(sod >= task.window!.$1 && sod + task.slots <= task.window!.$2);
+      inWindow = _b(
+        sod >= task.window!.$1 && sod + task.slots <= task.window!.$2,
+      );
       outside = 1.0 - inWindow;
     }
-    final lunch = math.max(0, math.min(sod + task.slots, _lunchEnd) - math.max(sod, _lunchStart)) / 2.0;
+    final lunch =
+        math.max(
+          0,
+          math.min(sod + task.slots, _lunchEnd) - math.max(sod, _lunchStart),
+        ) /
+        2.0;
 
     var daysLate = 0.0;
     var sameTod = 0.0;
@@ -109,14 +135,20 @@ List<List<double>> buildFeatures(
     final samePlaceQ = _b(nearQ && world.placeAt[qq] == task.place);
     final sameKindP = _b(nearP && world.kindAt[pp] == task.kind);
     final sameKindQ = _b(nearQ && world.kindAt[qq] == task.kind);
-    final travelP = nearP && world.placeAt[pp] >= 0 ? travel[world.placeAt[pp]][task.place] / 2.0 : 0.0;
-    final travelQ = nearQ && world.placeAt[qq] >= 0 ? travel[task.place][world.placeAt[qq]] / 2.0 : 0.0;
+    final travelP = nearP && world.placeAt[pp] >= 0
+        ? travel[world.placeAt[pp]][task.place] / 2.0
+        : 0.0;
+    final travelQ = nearQ && world.placeAt[qq] >= 0
+        ? travel[task.place][world.placeAt[qq]] / 2.0
+        : 0.0;
     final afterBig = _b(nearP && world.big[pp]);
     final beforeBig = _b(nearQ && world.big[qq]);
     final overrun = _overrun[task.kind] * _b(nearQ && gapA == 0);
 
     final hasDep = depEnd == null ? 0.0 : 1.0;
-    final depDays = depEnd == null ? 0.0 : math.max(0, s - depEnd) / slotsPerDay / 3.0;
+    final depDays = depEnd == null
+        ? 0.0
+        : math.max(0, s - depEnd) / slotsPerDay / 3.0;
 
     final hourBin = (hour.floor() - _firstHour).clamp(0, _nHours - 1);
     final early = day / 6.0;

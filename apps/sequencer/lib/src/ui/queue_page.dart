@@ -60,13 +60,14 @@ class QueuePage extends StatelessWidget {
                               children: [
                                 Text(
                                   'Queue · Waiting to be scheduled',
-                                  style: displayFont(
-                                    size: 20,
-                                    weight: FontWeight.w800,
-                                  ).copyWith(
-                                    letterSpacing: -0.4,
-                                    color: s.onSurface,
-                                  ),
+                                  style:
+                                      displayFont(
+                                        size: 20,
+                                        weight: FontWeight.w800,
+                                      ).copyWith(
+                                        letterSpacing: -0.4,
+                                        color: s.onSurface,
+                                      ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -106,7 +107,9 @@ class QueuePage extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      const TaskInputForm(variant: TaskInputVariant.queueDesktop),
+                      const TaskInputForm(
+                        variant: TaskInputVariant.queueDesktop,
+                      ),
                       const SizedBox(height: 20),
                       if (c.queue.isEmpty)
                         empty
@@ -171,10 +174,7 @@ class QueuePage extends StatelessWidget {
                   style: displayFont(
                     size: 12,
                     weight: FontWeight.w700,
-                  ).copyWith(
-                    color: s.onSurfaceVariant,
-                    letterSpacing: 0.6,
-                  ),
+                  ).copyWith(color: s.onSurfaceVariant, letterSpacing: 0.6),
                 ),
                 const SizedBox(height: 12),
                 if (c.queue.isEmpty)
@@ -285,9 +285,7 @@ class _QueueCard extends StatelessWidget {
               margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: dark
-                    ? amber950.withValues(alpha: 0.4)
-                    : amber50,
+                color: dark ? amber950.withValues(alpha: 0.4) : amber50,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -337,11 +335,7 @@ class _ActionIcon extends StatelessWidget {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(
-              icon,
-              size: iconSize,
-              color: color,
-            ),
+            child: Icon(icon, size: iconSize, color: color),
           ),
         ),
       ),
@@ -376,18 +370,16 @@ class _QueueEmpty extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Queue is clear',
-            style: displayFont(size: 14, weight: FontWeight.w700).copyWith(
-              color: s.onSurface,
-            ),
+            style: displayFont(
+              size: 14,
+              weight: FontWeight.w700,
+            ).copyWith(color: s.onSurface),
           ),
           const SizedBox(height: 4),
           Text(
             'Nothing is waiting. New todo.txt tasks appear here until you schedule them.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: s.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 12, color: s.onSurfaceVariant),
           ),
         ],
       ),

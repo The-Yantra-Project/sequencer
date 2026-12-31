@@ -122,7 +122,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
       bottomNavigationBar: desktop
           ? null
-          : _PhoneNav(selected: _index, queued: c.queue.length, onSelected: _select),
+          : _PhoneNav(
+              selected: _index,
+              queued: c.queue.length,
+              onSelected: _select,
+            ),
       floatingActionButton: !showFab
           ? null
           : FloatingActionButton.extended(
@@ -220,7 +224,10 @@ class _SyncPill extends StatelessWidget {
                   Container(
                     width: 6,
                     height: 6,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: dot),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: dot,
+                    ),
                   ),
                 const SizedBox(width: 6),
                 Flexible(
@@ -228,10 +235,10 @@ class _SyncPill extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: mono(context, size: desktop ? 10 : 10.5).copyWith(
-                      color: fg,
-                      height: 1.1,
-                    ),
+                    style: mono(
+                      context,
+                      size: desktop ? 10 : 10.5,
+                    ).copyWith(color: fg, height: 1.1),
                   ),
                 ),
                 if (desktop) ...[
@@ -289,8 +296,8 @@ class _PhoneTopBar extends StatelessWidget {
                   'Sequencer',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style:
-                      displayFont(size: 16, weight: FontWeight.w800).copyWith(
+                  style: displayFont(size: 16, weight: FontWeight.w800)
+                      .copyWith(
                         letterSpacing: -0.4,
                         color: dark ? slate100 : slate900,
                       ),
@@ -347,28 +354,27 @@ class _DesktopTitlebar extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             'Sequencer',
-            style: displayFont(size: 12, weight: FontWeight.w700).copyWith(
-              letterSpacing: -0.2,
-              color: dark ? slate100 : slate900,
-            ),
+            style: displayFont(
+              size: 12,
+              weight: FontWeight.w700,
+            ).copyWith(letterSpacing: -0.2, color: dark ? slate100 : slate900),
           ),
           const SizedBox(width: 8),
           Flexible(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: dark
-                    ? obsidian800
-                    : paper200.withValues(alpha: 0.8),
+                color: dark ? obsidian800 : paper200.withValues(alpha: 0.8),
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 'Linux · Flutter M3 · ≥840px',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: mono(context, size: 10).copyWith(
-                  color: dark ? slate400 : slate500,
-                ),
+                style: mono(
+                  context,
+                  size: 10,
+                ).copyWith(color: dark ? slate400 : slate500),
               ),
             ),
           ),
@@ -395,7 +401,9 @@ class _DesktopTitlebar extends StatelessWidget {
                 const SizedBox(width: 5),
                 _windowDot(dark ? obsidian700 : paper300),
                 const SizedBox(width: 5),
-                _windowDot(dark ? obsidian700 : slate400.withValues(alpha: 0.7)),
+                _windowDot(
+                  dark ? obsidian700 : slate400.withValues(alpha: 0.7),
+                ),
               ],
             ),
           ),
@@ -427,16 +435,21 @@ class _QueueBadge extends StatelessWidget {
     ),
     child: Text(
       '$count',
-      style: mono(context, size: 9, weight: FontWeight.w700).copyWith(
-        color: Colors.white,
-        height: 1.1,
-      ),
+      style: mono(
+        context,
+        size: 9,
+        weight: FontWeight.w700,
+      ).copyWith(color: Colors.white, height: 1.1),
     ),
   );
 }
 
 class _NavIcon extends StatelessWidget {
-  const _NavIcon({required this.icon, required this.active, required this.badge});
+  const _NavIcon({
+    required this.icon,
+    required this.active,
+    required this.badge,
+  });
 
   final IconData icon;
   final bool active;
@@ -608,8 +621,11 @@ class _DesktopRail extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             'Plan $schedulable',
-                            style: mono(context, size: 9, weight: FontWeight.w700)
-                                .copyWith(color: Colors.white),
+                            style: mono(
+                              context,
+                              size: 9,
+                              weight: FontWeight.w700,
+                            ).copyWith(color: Colors.white),
                           ),
                         ],
                       ),

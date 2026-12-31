@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .sim import KINDS, N_SLOTS, SLOTS_PER_DAY, TRAVEL, WAKE, SLEEP, Task, World
+from .sim import KINDS, N_SLOTS, SLEEP, SLOTS_PER_DAY, TRAVEL, WAKE, Task, World
 
 _GAP_CAP = 4
 _LUNCH = (24, 26)

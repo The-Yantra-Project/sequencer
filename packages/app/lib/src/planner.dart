@@ -8,23 +8,31 @@ import 'fixed_events.dart';
 import 'plan_types.dart';
 import 'week_grid.dart';
 
-PlannedChunk _chunk(WeekGrid g, Chunk c) => PlannedChunk(g.slotStart(c.start), g.slotStart(c.end), c.slots);
+PlannedChunk _chunk(WeekGrid g, Chunk c) =>
+    PlannedChunk(g.slotStart(c.start), g.slotStart(c.end), c.slots);
 
 PlannedTravel _travel(WeekGrid g, TravelBlock b) => PlannedTravel(
-      fromKey: b.fromId,
-      toKey: b.toId,
-      start: g.slotStart(b.chunk.start),
-      end: g.slotStart(b.chunk.end),
-      minutes: b.minutes,
-      mode: b.mode,
-      source: b.source,
-      infeasible: b.infeasible,
-    );
+  fromKey: b.fromId,
+  toKey: b.toId,
+  start: g.slotStart(b.chunk.start),
+  end: g.slotStart(b.chunk.end),
+  minutes: b.minutes,
+  mode: b.mode,
+  source: b.source,
+  infeasible: b.infeasible,
+);
 
 /// What a planning run starts from: the tasks as schedulable items, the fixed
 /// events, and the solver options.
 class PlanContext {
-  const PlanContext(this.items, this.problems, this.outsideWeek, this.fixed, this.options, this.nowSlot);
+  const PlanContext(
+    this.items,
+    this.problems,
+    this.outsideWeek,
+    this.fixed,
+    this.options,
+    this.nowSlot,
+  );
 
   final List<Item> items;
   final List<TaskProblem> problems;
@@ -51,7 +59,8 @@ PlanContext prepareContext(PlanInput input) {
   for (final r in input.placements) {
     rowsByTask.putIfAbsent(r.taskId, () => []).add(r);
   }
-  bool inWeek(PlacementRow r) => !r.startAt.isBefore(startUtc) && r.startAt.isBefore(endUtc);
+  bool inWeek(PlacementRow r) =>
+      !r.startAt.isBefore(startUtc) && r.startAt.isBefore(endUtc);
 
   final items = <Item>[];
   final problems = <TaskProblem>[];
@@ -61,7 +70,9 @@ PlanContext prepareContext(PlanInput input) {
     final rows = rowsByTask[t.id] ?? const <PlacementRow>[];
     final live = [
       for (final r in rows)
-        if (r.state == PlacementState.scheduled || r.state == PlacementState.proposed) r,
+        if (r.state == PlacementState.scheduled ||
+            r.state == PlacementState.proposed)
+          r,
     ];
     if (live.isNotEmpty && !live.any(inWeek)) {
       outside.add(t.id);
@@ -73,21 +84,33 @@ PlanContext prepareContext(PlanInput input) {
       problems.add(TaskProblem(t.id, mapping.problems));
       continue;
     }
-    if (mapping.problems.isNotEmpty) problems.add(TaskProblem(t.id, mapping.problems, blocking: false));
+    if (mapping.problems.isNotEmpty) {
+      problems.add(TaskProblem(t.id, mapping.problems, blocking: false));
+    }
     final chunks = <Chunk>[
-      for (final r in live.where(inWeek)) Chunk(grid.slotOf(r.startAt).clamp(0, nSlots - r.slots), r.slots),
+      for (final r in live.where(inWeek))
+        Chunk(grid.slotOf(r.startAt).clamp(0, nSlots - r.slots), r.slots),
     ];
     final stale = chunks.fold<int>(0, (a, c) => a + c.slots) != task.slots;
     if (stale) chunks.clear();
-    final missed = rows.where((r) => r.state == PlacementState.missed && inWeek(r)).toList();
-    items.add(Item(
-      id: t.id,
-      task: task,
-      placed: chunks,
-      pinned: chunks.isNotEmpty &&
-          (live.any((r) => r.pinned) || input.kept.contains(t.id) || chunks.any((c) => c.start < nowSlot)),
-      origin: chunks.isEmpty && missed.isNotEmpty ? grid.slotOf(missed.last.startAt) : null,
-    ));
+    final missed = rows
+        .where((r) => r.state == PlacementState.missed && inWeek(r))
+        .toList();
+    items.add(
+      Item(
+        id: t.id,
+        task: task,
+        placed: chunks,
+        pinned:
+            chunks.isNotEmpty &&
+            (live.any((r) => r.pinned) ||
+                input.kept.contains(t.id) ||
+                chunks.any((c) => c.start < nowSlot)),
+        origin: chunks.isEmpty && missed.isNotEmpty
+            ? grid.slotOf(missed.last.startAt)
+            : null,
+      ),
+    );
   }
 
   return PlanContext(
@@ -99,7 +122,10 @@ PlanContext prepareContext(PlanInput input) {
       maxChunksPerDay: settings.maxChunksPerDay,
       now: nowSlot,
       travel: input.travel,
-      rules: SlotRules(compileSlots(settings.slots), firstWeekday: grid.firstWeekday),
+      rules: SlotRules(
+        compileSlots(settings.slots),
+        firstWeekday: grid.firstWeekday,
+      ),
       bufferSlots: (settings.bufferMin + slotMin - 1) ~/ slotMin,
       homePlace: settings.places.isEmpty ? null : 0,
       recordChoices: input.recordChoices,
@@ -131,20 +157,22 @@ EditCandidates? editCandidates(
   required int chosenSlot,
   required int slots,
 }) {
-  final ctx = prepareContext(PlanInput(
-    settings: input.settings,
-    grid: input.grid,
-    now: input.now,
-    tasks: input.tasks,
-    placements: input.placements,
-    events: input.events,
-    storedTravel: input.storedTravel,
-    travel: input.travel,
-    chooser: input.chooser,
-    chooserUsed: input.chooserUsed,
-    proposalId: input.proposalId,
-    recordChoices: false,
-  ));
+  final ctx = prepareContext(
+    PlanInput(
+      settings: input.settings,
+      grid: input.grid,
+      now: input.now,
+      tasks: input.tasks,
+      placements: input.placements,
+      events: input.events,
+      storedTravel: input.storedTravel,
+      travel: input.travel,
+      chooser: input.chooser,
+      chooserUsed: input.chooserUsed,
+      proposalId: input.proposalId,
+      recordChoices: false,
+    ),
+  );
   final item = ctx.items.where((i) => i.id == taskId).firstOrNull;
   if (item == null) return null;
   final world = ctx.fixed.copy();
@@ -153,11 +181,24 @@ EditCandidates? editCandidates(
     for (var k = 0; k < other.placed.length; k++) {
       if (other.id == taskId && k == chunkIdx) continue;
       final c = other.placed[k];
-      world.occupy(c.start, c.slots, other.task.kind, other.task.place, mode: other.task.mode);
+      world.occupy(
+        c.start,
+        c.slots,
+        other.task.kind,
+        other.task.place,
+        mode: other.task.mode,
+      );
     }
   }
   final part = item.task.copyWith(slots: slots, dueDay: nDays - 1);
-  final starts = candidateStarts(part, world, times: ctx.options.travel, rules: ctx.options.rules, bufferSlots: ctx.options.bufferSlots, homePlace: ctx.options.homePlace);
+  final starts = candidateStarts(
+    part,
+    world,
+    times: ctx.options.travel,
+    rules: ctx.options.rules,
+    bufferSlots: ctx.options.bufferSlots,
+    homePlace: ctx.options.homePlace,
+  );
   if (!starts.contains(chosenSlot)) {
     starts
       ..add(chosenSlot)
@@ -185,9 +226,19 @@ PlanResult planWeek(PlanInput input) {
   final fixed = ctx.fixed;
   final problems = ctx.problems;
   final outside = ctx.outsideWeek;
-  final proposal = schedule(items: items, fixed: fixed, chooser: input.chooser, options: ctx.options);
+  final proposal = schedule(
+    items: items,
+    fixed: fixed,
+    chooser: input.chooser,
+    options: ctx.options,
+  );
 
-  final blocks = planTravel(proposal, input.travel, homePlace: ctx.options.homePlace, rules: ctx.options.rules);
+  final blocks = planTravel(
+    proposal,
+    input.travel,
+    homePlace: ctx.options.homePlace,
+    rules: ctx.options.rules,
+  );
   final travel = [for (final b in blocks) _travel(grid, b)];
   final before = [
     for (final r in input.storedTravel)
@@ -206,9 +257,18 @@ PlanResult planWeek(PlanInput input) {
       ),
   ];
   final travelChanges = TravelChanges(
-    [for (final b in travel) if (!before.any(b.sameAs)) b],
-    [for (final b in before) if (!travel.any(b.sameAs)) b],
-    [for (final b in travel) if (before.any(b.sameAs)) b],
+    [
+      for (final b in travel)
+        if (!before.any(b.sameAs)) b,
+    ],
+    [
+      for (final b in before)
+        if (!travel.any(b.sameAs)) b,
+    ],
+    [
+      for (final b in travel)
+        if (before.any(b.sameAs)) b,
+    ],
   );
 
   final places = <int>{
@@ -216,7 +276,10 @@ PlanResult planWeek(PlanInput input) {
     for (var s = 0; s < nSlots; s++)
       if (fixed.busy[s] && fixed.placeAt[s] >= 0) fixed.placeAt[s],
   };
-  final modes = <int>{for (final i in items) i.task.mode, settings.defaultTravelMode};
+  final modes = <int>{
+    for (final i in items) i.task.mode,
+    settings.defaultTravelMode,
+  };
 
   return PlanResult(
     proposalId: input.proposalId,

@@ -15,11 +15,21 @@ class LinearScorer {
     final j = jsonDecode(source) as Map<String, dynamic>;
     final names = (j['features'] as List).cast<String>();
     if (names.length != featureNames.length ||
-        !List.generate(names.length, (i) => names[i] == featureNames[i]).every((e) => e)) {
-      throw const FormatException('weights file does not match the feature set');
+        !List.generate(
+          names.length,
+          (i) => names[i] == featureNames[i],
+        ).every((e) => e)) {
+      throw const FormatException(
+        'weights file does not match the feature set',
+      );
     }
-    List<double> vec(String key) => (j[key] as List).map((e) => (e as num).toDouble()).toList();
-    return LinearScorer(weights: vec('weights'), mean: vec('mean'), std: vec('std'));
+    List<double> vec(String key) =>
+        (j[key] as List).map((e) => (e as num).toDouble()).toList();
+    return LinearScorer(
+      weights: vec('weights'),
+      mean: vec('mean'),
+      std: vec('std'),
+    );
   }
 
   final List<double> weights;
@@ -27,18 +37,18 @@ class LinearScorer {
   final List<double> std;
 
   LinearScorer copy() => LinearScorer(
-        weights: List.of(weights),
-        mean: List.of(mean),
-        std: List.of(std),
-      );
+    weights: List.of(weights),
+    mean: List.of(mean),
+    std: List.of(std),
+  );
 
   String toJson() => jsonEncode({
-        'version': 1,
-        'features': featureNames,
-        'mean': mean,
-        'std': std,
-        'weights': weights,
-      });
+    'version': 1,
+    'features': featureNames,
+    'mean': mean,
+    'std': std,
+    'weights': weights,
+  });
 
   List<double> _normalised(List<double> row) =>
       List.generate(row.length, (j) => (row[j] - mean[j]) / std[j]);

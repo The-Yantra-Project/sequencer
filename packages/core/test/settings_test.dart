@@ -3,7 +3,8 @@ import 'dart:math';
 import 'package:sequencer_core/sequencer_core.dart';
 import 'package:test/test.dart';
 
-String roundTrip(Settings s) => settingsToToml(parseSettings(settingsToToml(s)).settings);
+String roundTrip(Settings s) =>
+    settingsToToml(parseSettings(settingsToToml(s)).settings);
 
 void main() {
   group('defaults and round trips', () {
@@ -15,14 +16,17 @@ void main() {
       expect(settingsToToml(r.settings), text);
     });
 
-    test('the defaults have sleep as a hard block and office hours as a context', () {
-      final s = Settings.defaults();
-      expect(s.slots.first.rule, SlotRule.blocked);
-      expect(s.slots.first.severity, Severity.hard);
-      expect(s.slots.last.contexts, ['work', 'admin']);
-      expect(s.mode, SchedulerMode.decisionModel);
-      expect(s.askOverMin, 90);
-    });
+    test(
+      'the defaults have sleep as a hard block and office hours as a context',
+      () {
+        final s = Settings.defaults();
+        expect(s.slots.first.rule, SlotRule.blocked);
+        expect(s.slots.first.severity, Severity.hard);
+        expect(s.slots.last.contexts, ['work', 'admin']);
+        expect(s.mode, SchedulerMode.decisionModel);
+        expect(s.askOverMin, 90);
+      },
+    );
 
     test('every field survives a round trip', () {
       final s = Settings.defaults().copyWith(
@@ -47,12 +51,34 @@ void main() {
         calendarsRead: ['primary', 'work@example.com'],
         calendarWrite: 'planner@example.com',
         places: const [
-          PlaceSetting(name: 'Home', address: '14 Elm Street, Leeds', contexts: ['home']),
-          PlaceSetting(name: 'Gym', address: '8 "Park" Road', contexts: ['health', 'sport']),
+          PlaceSetting(
+            name: 'Home',
+            address: '14 Elm Street, Leeds',
+            contexts: ['home'],
+          ),
+          PlaceSetting(
+            name: 'Gym',
+            address: '8 "Park" Road',
+            contexts: ['health', 'sport'],
+          ),
         ],
         slots: const [
-          TimeSlot(name: 'Night', startMin: 1380, endMin: 420, days: {1, 2, 3, 4, 5, 6, 7}, rule: SlotRule.blocked, severity: Severity.hard),
-          TimeSlot(name: 'Deep', startMin: 540, endMin: 690, days: {1, 3, 5}, rule: SlotRule.context, contexts: ['deep']),
+          TimeSlot(
+            name: 'Night',
+            startMin: 1380,
+            endMin: 420,
+            days: {1, 2, 3, 4, 5, 6, 7},
+            rule: SlotRule.blocked,
+            severity: Severity.hard,
+          ),
+          TimeSlot(
+            name: 'Deep',
+            startMin: 540,
+            endMin: 690,
+            days: {1, 3, 5},
+            rule: SlotRule.context,
+            contexts: ['deep'],
+          ),
         ],
         contextKinds: const {'deep': 'deep', 'chores': 'errand'},
       );
@@ -65,37 +91,65 @@ void main() {
       expect((b.bufferMin, b.maxChunksPerDay), (10, 3));
       expect(b.syncIntervalMin, 30);
       expect(b.mode, SchedulerMode.algorithm);
-      expect((b.learn, b.switchBackOnRejection, b.rejectionLimit, b.rejectionWindow), (false, false, 0.75, 20));
-      expect((b.askFeedback, b.maxQuestionsPerWeek, b.retryModelAfterDays), (false, 5, 30));
-      expect((b.travelProvider, b.defaultTravelMode, b.askOverMin), (TravelProvider.osm, 2, 120));
-      expect((b.osmRoutingUrl, b.osmGeocodingUrl), ('https://router.example.org', 'http://geo.example.org/search'));
+      expect(
+        (b.learn, b.switchBackOnRejection, b.rejectionLimit, b.rejectionWindow),
+        (false, false, 0.75, 20),
+      );
+      expect(
+        (b.askFeedback, b.maxQuestionsPerWeek, b.retryModelAfterDays),
+        (false, 5, 30),
+      );
+      expect(
+        (b.travelProvider, b.defaultTravelMode, b.askOverMin),
+        (TravelProvider.osm, 2, 120),
+      );
+      expect(
+        (b.osmRoutingUrl, b.osmGeocodingUrl),
+        ('https://router.example.org', 'http://geo.example.org/search'),
+      );
       expect(b.calendarsRead, ['primary', 'work@example.com']);
       expect(b.calendarWrite, 'planner@example.com');
-      expect(b.places.map((p) => p.address), ['14 Elm Street, Leeds', '8 "Park" Road']);
+      expect(b.places.map((p) => p.address), [
+        '14 Elm Street, Leeds',
+        '8 "Park" Road',
+      ]);
       expect(b.places.last.contexts, ['health', 'sport']);
-      expect(b.slots.map((t) => t.days), [{1, 2, 3, 4, 5, 6, 7}, {1, 3, 5}]);
+      expect(b.slots.map((t) => t.days), [
+        {1, 2, 3, 4, 5, 6, 7},
+        {1, 3, 5},
+      ]);
       expect(b.slots.first.severity, Severity.hard);
       expect(b.slots.last.contexts, ['deep']);
       expect(b.contextKinds, {'deep': 'deep', 'chores': 'errand'});
-      expect(settingsToToml(b), settingsToToml(parseSettings(settingsToToml(b)).settings));
+      expect(
+        settingsToToml(b),
+        settingsToToml(parseSettings(settingsToToml(b)).settings),
+      );
     });
 
     test('lists can be emptied', () {
-      final s = Settings.defaults().copyWith(slots: const [], places: const [], contextKinds: const {});
+      final s = Settings.defaults().copyWith(
+        slots: const [],
+        places: const [],
+        contextKinds: const {},
+      );
       final b = parseSettings(settingsToToml(s)).settings;
       expect(b.slots, isEmpty);
       expect(b.places, isEmpty);
       expect(b.contextKinds, isEmpty);
     });
 
-    test('a file with only some sections fills in the rest without warnings', () {
-      final r = parseSettings('[travel]\nprovider = "off"\n');
-      expect(r.warnings, isEmpty);
-      expect(r.settings.travelProvider, TravelProvider.off);
-      expect(r.settings.slots.length, Settings.defaults().slots.length);
-      expect(r.settings.maxChunksPerDay, 2);
-      expect(parseSettings('').warnings, isEmpty);
-    });
+    test(
+      'a file with only some sections fills in the rest without warnings',
+      () {
+        final r = parseSettings('[travel]\nprovider = "off"\n');
+        expect(r.warnings, isEmpty);
+        expect(r.settings.travelProvider, TravelProvider.off);
+        expect(r.settings.slots.length, Settings.defaults().slots.length);
+        expect(r.settings.maxChunksPerDay, 2);
+        expect(parseSettings('').warnings, isEmpty);
+      },
+    );
   });
 
   group('bad input', () {
@@ -108,7 +162,9 @@ void main() {
     test('arbitrary text never throws', () {
       final rng = Random(3);
       for (var n = 0; n < 1500; n++) {
-        final s = String.fromCharCodes([for (var i = rng.nextInt(80); i > 0; i--) 32 + rng.nextInt(95)]);
+        final s = String.fromCharCodes([
+          for (var i = rng.nextInt(80); i > 0; i--) 32 + rng.nextInt(95),
+        ]);
         final r = parseSettings(s);
         settingsToToml(r.settings);
       }
@@ -141,11 +197,28 @@ osm_routing_url = "ftp://x"
 osm_geocoding_url = "not a url"
 ''');
       final paths = r.warnings.map((w) => w.path).toSet();
-      expect(paths, containsAll([
-        'time.time_zone', 'time.week_start', 'scheduling.buffer_min', 'scheduling.max_chunks_per_day',
-        'scheduler.mode', 'scheduler.learn', 'scheduler.rejection_limit', 'scheduler.rejection_window', 'scheduler.ask_feedback', 'scheduler.retry_model_after_days', 'scheduler.max_questions_per_week',
-        'calendars.sync_interval_min', 'travel.provider', 'travel.default_mode', 'travel.ask_over_min', 'travel.osm_routing_url', 'travel.osm_geocoding_url',
-      ]));
+      expect(
+        paths,
+        containsAll([
+          'time.time_zone',
+          'time.week_start',
+          'scheduling.buffer_min',
+          'scheduling.max_chunks_per_day',
+          'scheduler.mode',
+          'scheduler.learn',
+          'scheduler.rejection_limit',
+          'scheduler.rejection_window',
+          'scheduler.ask_feedback',
+          'scheduler.retry_model_after_days',
+          'scheduler.max_questions_per_week',
+          'calendars.sync_interval_min',
+          'travel.provider',
+          'travel.default_mode',
+          'travel.ask_over_min',
+          'travel.osm_routing_url',
+          'travel.osm_geocoding_url',
+        ]),
+      );
       final s = r.settings;
       final d = Settings.defaults();
       expect(s.timeZone, 'device');
@@ -165,14 +238,30 @@ osm_geocoding_url = "not a url"
     });
 
     test('wrong shapes are reported', () {
-      final r = parseSettings('time = 3\nslot = "x"\nplace = [1, 2]\n[calendars]\nread = [1]\n');
-      expect(r.warnings.map((w) => w.path), containsAll(['time', 'slot', 'place', 'calendars.read']));
+      final r = parseSettings(
+        'time = 3\nslot = "x"\nplace = [1, 2]\n[calendars]\nread = [1]\n',
+      );
+      expect(
+        r.warnings.map((w) => w.path),
+        containsAll(['time', 'slot', 'place', 'calendars.read']),
+      );
       expect(r.error, isNull);
     });
 
     test('valid time zone names pass', () {
-      for (final z in ['device', 'UTC', 'Europe/London', 'America/Argentina/Buenos_Aires', 'Etc/GMT+5', 'America/Port-au-Prince']) {
-        expect(parseSettings('[time]\ntime_zone = "$z"\n').warnings, isEmpty, reason: z);
+      for (final z in [
+        'device',
+        'UTC',
+        'Europe/London',
+        'America/Argentina/Buenos_Aires',
+        'Etc/GMT+5',
+        'America/Port-au-Prince',
+      ]) {
+        expect(
+          parseSettings('[time]\ntime_zone = "$z"\n').warnings,
+          isEmpty,
+          reason: z,
+        );
       }
     });
 
@@ -183,8 +272,13 @@ osm_geocoding_url = "not a url"
     });
 
     test('a newer version is noted but still read', () {
-      final r = parseSettings('version = 9\n[travel]\nprovider = "osm"\nfuture = true\n');
-      expect(r.warnings.map((w) => w.path), containsAll(['version', 'travel.future']));
+      final r = parseSettings(
+        'version = 9\n[travel]\nprovider = "osm"\nfuture = true\n',
+      );
+      expect(
+        r.warnings.map((w) => w.path),
+        containsAll(['version', 'travel.future']),
+      );
       expect(r.settings.travelProvider, TravelProvider.osm);
     });
   });
@@ -211,7 +305,15 @@ address = "1 A St"
 wifi = "home-net"
 ''';
       final r = parseSettings(text);
-      expect(r.warnings.map((w) => w.path), containsAll(['theme', 'travel.future_key', 'slot[0].colour', 'place[0].wifi']));
+      expect(
+        r.warnings.map((w) => w.path),
+        containsAll([
+          'theme',
+          'travel.future_key',
+          'slot[0].colour',
+          'place[0].wifi',
+        ]),
+      );
       final again = settingsToToml(r.settings);
       expect(again, contains('theme'));
       expect(again, contains('future_key'));
@@ -258,18 +360,25 @@ end = "10:00"
 days = "someday"
 ''');
       expect(r.settings.slots.map((s) => s.name), ['Good']);
-      final bad = r.warnings.where((w) => w.path.startsWith('slot[')).map((w) => w.path.split('.').first).toSet();
+      final bad = r.warnings
+          .where((w) => w.path.startsWith('slot['))
+          .map((w) => w.path.split('.').first)
+          .toSet();
       expect(bad, {'slot[1]', 'slot[2]', 'slot[3]', 'slot[4]'});
     });
 
     test('a context slot without contexts is treated as free', () {
-      final r = parseSettings('[[slot]]\nname = "X"\nstart = "09:00"\nend = "10:00"\nrule = "context"\n');
+      final r = parseSettings(
+        '[[slot]]\nname = "X"\nstart = "09:00"\nend = "10:00"\nrule = "context"\n',
+      );
       expect(r.settings.slots.single.rule, SlotRule.free);
       expect(r.warnings, isNotEmpty);
     });
 
     test('contexts are cleaned', () {
-      final r = parseSettings('[[slot]]\nname = "X"\nstart = "9:00"\nend = "10:00"\nrule = "context"\ncontexts = ["@Work", " deep "]\n');
+      final r = parseSettings(
+        '[[slot]]\nname = "X"\nstart = "9:00"\nend = "10:00"\nrule = "context"\ncontexts = ["@Work", " deep "]\n',
+      );
       expect(r.settings.slots.single.contexts, ['work', 'deep']);
       expect(r.settings.slots.single.startMin, 540);
     });
@@ -286,15 +395,21 @@ days = "someday"
       }
     });
 
-    test('formatting days reads back to the same days for every combination', () {
-      for (var mask = 1; mask < 128; mask++) {
-        final days = {for (var d = 0; d < 7; d++) if (mask & (1 << d) != 0) d + 1};
-        expect(parseDays(formatDays(days)), days, reason: formatDays(days));
-      }
-      expect(formatDays({1, 2, 3, 4, 5}), 'mon-fri');
-      expect(formatDays({6, 7}), 'sat,sun');
-      expect(formatDays({1, 2, 3, 4, 5, 6, 7}), 'daily');
-    });
+    test(
+      'formatting days reads back to the same days for every combination',
+      () {
+        for (var mask = 1; mask < 128; mask++) {
+          final days = {
+            for (var d = 0; d < 7; d++)
+              if (mask & (1 << d) != 0) d + 1,
+          };
+          expect(parseDays(formatDays(days)), days, reason: formatDays(days));
+        }
+        expect(formatDays({1, 2, 3, 4, 5}), 'mon-fri');
+        expect(formatDays({6, 7}), 'sat,sun');
+        expect(formatDays({1, 2, 3, 4, 5, 6, 7}), 'daily');
+      },
+    );
   });
 
   group('places', () {
@@ -320,18 +435,21 @@ contexts = ["@Health"]
     final grid = compileSlots(Settings.defaults().slots);
     int cell(int h, [int m = 0]) => (h * 60 + m) ~/ 30;
 
-    test('sleep is hard blocked from 23:00 to 07:00 every day, across midnight', () {
-      for (var d = 0; d < 7; d++) {
-        for (var c = 0; c < cell(7); c++) {
-          expect(grid[d][c].isHardBlocked, isTrue, reason: 'day $d cell $c');
+    test(
+      'sleep is hard blocked from 23:00 to 07:00 every day, across midnight',
+      () {
+        for (var d = 0; d < 7; d++) {
+          for (var c = 0; c < cell(7); c++) {
+            expect(grid[d][c].isHardBlocked, isTrue, reason: 'day $d cell $c');
+          }
+          for (var c = cell(23); c < 48; c++) {
+            expect(grid[d][c].isHardBlocked, isTrue, reason: 'day $d cell $c');
+          }
+          expect(grid[d][cell(7)].isHardBlocked, isFalse);
+          expect(grid[d][cell(22, 30)].isHardBlocked, isFalse);
         }
-        for (var c = cell(23); c < 48; c++) {
-          expect(grid[d][c].isHardBlocked, isTrue, reason: 'day $d cell $c');
-        }
-        expect(grid[d][cell(7)].isHardBlocked, isFalse);
-        expect(grid[d][cell(22, 30)].isHardBlocked, isFalse);
-      }
-    });
+      },
+    );
 
     test('office hours are a context rule on weekdays only', () {
       for (var d = 0; d < 5; d++) {
@@ -347,36 +465,95 @@ contexts = ["@Health"]
 
     test('a weekday night spills into the next day', () {
       final g = compileSlots(const [
-        TimeSlot(name: 'Late', startMin: 1380, endMin: 360, days: {5}, rule: SlotRule.blocked, severity: Severity.soft),
+        TimeSlot(
+          name: 'Late',
+          startMin: 1380,
+          endMin: 360,
+          days: {5},
+          rule: SlotRule.blocked,
+          severity: Severity.soft,
+        ),
       ]);
       expect(g[4][cell(23)].rule, SlotRule.blocked);
       expect(g[5][cell(2)].rule, SlotRule.blocked);
       expect(g[5][cell(6)].rule, SlotRule.free);
       expect(g[0][cell(2)].rule, SlotRule.free);
       final sunday = compileSlots(const [
-        TimeSlot(name: 'Late', startMin: 1380, endMin: 360, days: {7}, rule: SlotRule.blocked),
+        TimeSlot(
+          name: 'Late',
+          startMin: 1380,
+          endMin: 360,
+          days: {7},
+          rule: SlotRule.blocked,
+        ),
       ]);
       expect(sunday[0][cell(2)].rule, SlotRule.blocked);
     });
 
-    test('a block covers every cell it touches, a context rule only whole cells', () {
-      final g = compileSlots(const [
-        TimeSlot(name: 'B', startMin: 9 * 60 + 15, endMin: 10 * 60 + 15, days: {1}, rule: SlotRule.blocked),
-        TimeSlot(name: 'C', startMin: 14 * 60 + 15, endMin: 15 * 60 + 15, days: {1}, rule: SlotRule.context, contexts: ['x']),
-      ]);
-      expect([for (var c = cell(8, 30); c <= cell(10, 30); c++) g[0][c].rule.name],
-          ['free', 'blocked', 'blocked', 'blocked', 'free']);
-      expect(g[0][cell(14)].rule, SlotRule.free);
-      expect(g[0][cell(14, 30)].rule, SlotRule.context);
-      expect(g[0][cell(15)].rule, SlotRule.free);
-    });
+    test(
+      'a block covers every cell it touches, a context rule only whole cells',
+      () {
+        final g = compileSlots(const [
+          TimeSlot(
+            name: 'B',
+            startMin: 9 * 60 + 15,
+            endMin: 10 * 60 + 15,
+            days: {1},
+            rule: SlotRule.blocked,
+          ),
+          TimeSlot(
+            name: 'C',
+            startMin: 14 * 60 + 15,
+            endMin: 15 * 60 + 15,
+            days: {1},
+            rule: SlotRule.context,
+            contexts: ['x'],
+          ),
+        ]);
+        expect(
+          [for (var c = cell(8, 30); c <= cell(10, 30); c++) g[0][c].rule.name],
+          ['free', 'blocked', 'blocked', 'blocked', 'free'],
+        );
+        expect(g[0][cell(14)].rule, SlotRule.free);
+        expect(g[0][cell(14, 30)].rule, SlotRule.context);
+        expect(g[0][cell(15)].rule, SlotRule.free);
+      },
+    );
 
     test('overlaps resolve by strength, and contexts combine', () {
       final g = compileSlots(const [
-        TimeSlot(name: 'a', startMin: 540, endMin: 720, days: {1}, rule: SlotRule.context, contexts: ['a']),
-        TimeSlot(name: 'b', startMin: 600, endMin: 780, days: {1}, rule: SlotRule.context, contexts: ['b']),
-        TimeSlot(name: 'soft', startMin: 660, endMin: 720, days: {1}, rule: SlotRule.blocked, severity: Severity.soft),
-        TimeSlot(name: 'hard', startMin: 690, endMin: 720, days: {1}, rule: SlotRule.blocked, severity: Severity.hard),
+        TimeSlot(
+          name: 'a',
+          startMin: 540,
+          endMin: 720,
+          days: {1},
+          rule: SlotRule.context,
+          contexts: ['a'],
+        ),
+        TimeSlot(
+          name: 'b',
+          startMin: 600,
+          endMin: 780,
+          days: {1},
+          rule: SlotRule.context,
+          contexts: ['b'],
+        ),
+        TimeSlot(
+          name: 'soft',
+          startMin: 660,
+          endMin: 720,
+          days: {1},
+          rule: SlotRule.blocked,
+          severity: Severity.soft,
+        ),
+        TimeSlot(
+          name: 'hard',
+          startMin: 690,
+          endMin: 720,
+          days: {1},
+          rule: SlotRule.blocked,
+          severity: Severity.hard,
+        ),
       ]);
       expect(g[0][cell(9)].contexts, {'a'});
       expect(g[0][cell(10)].contexts, {'a', 'b'});
@@ -413,13 +590,19 @@ junk = "nonsense"
       expect(m.kindOfContext, {'deep': 0, 'sport': 2});
       expect(m.defaultMode, 2);
 
-      final t = toTask(TodoTask.parse('(A) Report @work @deep dur:1h'), m).task!;
+      final t = toTask(
+        TodoTask.parse('(A) Report @work @deep dur:1h'),
+        m,
+      ).task!;
       expect((t.kind, t.place, t.mode), (0, 1, 2));
     });
 
     test('the long trip limit reaches the travel table', () {
       final s = parseSettings('[travel]\nask_over_min = 45\n').settings;
-      final t = TravelTimes(minutes: {const TravelKey(0, 3, 0): 60}, askOverMinutes: s.askOverMin);
+      final t = TravelTimes(
+        minutes: {const TravelKey(0, 3, 0): 60},
+        askOverMinutes: s.askOverMin,
+      );
       expect(t.needsDecision(0, 3, 0), isTrue);
       expect(s.travelTimes.askOverMinutes, 45);
     });

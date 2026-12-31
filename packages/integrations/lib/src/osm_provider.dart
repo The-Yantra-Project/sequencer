@@ -29,11 +29,11 @@ class OsmTravelProvider implements MapService {
     this.minGap = const Duration(seconds: 1),
     Future<void> Function(Duration)? sleep,
     DateTime Function()? clock,
-  })  : _geo = _trim(geocodingBase.isEmpty ? defaultGeocoding : geocodingBase),
-        _route = _trim(routingBase.isEmpty ? defaultRouting : routingBase),
-        _customRoute = routingBase.isNotEmpty,
-        _sleep = sleep ?? ((d) => Future<void>.delayed(d)),
-        _now = clock ?? (() => DateTime.now().toUtc());
+  }) : _geo = _trim(geocodingBase.isEmpty ? defaultGeocoding : geocodingBase),
+       _route = _trim(routingBase.isEmpty ? defaultRouting : routingBase),
+       _customRoute = routingBase.isNotEmpty,
+       _sleep = sleep ?? ((d) => Future<void>.delayed(d)),
+       _now = clock ?? (() => DateTime.now().toUtc());
 
   static const defaultGeocoding = 'https://nominatim.openstreetmap.org';
   static const defaultRouting = 'https://routing.openstreetmap.de';
@@ -41,7 +41,8 @@ class OsmTravelProvider implements MapService {
   /// The most points one table request may hold.
   static const maxPoints = 80;
 
-  static String _trim(String s) => s.endsWith('/') ? s.substring(0, s.length - 1) : s;
+  static String _trim(String s) =>
+      s.endsWith('/') ? s.substring(0, s.length - 1) : s;
 
   final http.Client _http;
   final String _geo;
@@ -61,7 +62,10 @@ class OsmTravelProvider implements MapService {
   @override
   bool supports(int mode) => mode == 0 || mode == 2 || mode == 3;
 
-  Map<String, String> get _headers => {'user-agent': userAgent, 'accept': 'application/json'};
+  Map<String, String> get _headers => {
+    'user-agent': userAgent,
+    'accept': 'application/json',
+  };
 
   /// Runs [job] after every earlier job, so searches go one at a time.
   Future<T> _one<T>(Future<T> Function() job) {
@@ -77,7 +81,11 @@ class OsmTravelProvider implements MapService {
   }
 
   Never _fail(http.Response r, String what) {
-    if (r.statusCode == 429) throw TravelProviderException('The $what server asked us to slow down. Try again in a little while.');
+    if (r.statusCode == 429) {
+      throw TravelProviderException(
+        'The $what server asked us to slow down. Try again in a little while.',
+      );
+    }
     throw TravelProviderException('The $what server answered ${r.statusCode}.');
   }
 
@@ -94,16 +102,25 @@ class OsmTravelProvider implements MapService {
       _lastSearch = _now();
       final http.Response r;
       try {
-        r = await _http.get(Uri.parse('$_geo/search').replace(queryParameters: {'q': q, 'format': 'jsonv2', 'limit': '1'}), headers: _headers);
+        r = await _http.get(
+          Uri.parse('$_geo/search').replace(
+            queryParameters: {'q': q, 'format': 'jsonv2', 'limit': '1'},
+          ),
+          headers: _headers,
+        );
       } on Object {
-        throw const TravelProviderException('Could not reach the address search server.');
+        throw const TravelProviderException(
+          'Could not reach the address search server.',
+        );
       }
       if (r.statusCode != 200) _fail(r, 'address search');
       final List<dynamic> found;
       try {
         found = jsonDecode(r.body) as List<dynamic>;
       } on Object {
-        throw const TravelProviderException('The address search server sent something unreadable.');
+        throw const TravelProviderException(
+          'The address search server sent something unreadable.',
+        );
       }
       if (found.isEmpty) return null;
       final first = found.first as Map<String, dynamic>;
@@ -115,7 +132,10 @@ class OsmTravelProvider implements MapService {
 
   ({String prefix, String profile}) _profile(int mode) {
     if (_customRoute) {
-      return (prefix: '', profile: const {0: 'driving', 2: 'walking', 3: 'cycling'}[mode]!);
+      return (
+        prefix: '',
+        profile: const {0: 'driving', 2: 'walking', 3: 'cycling'}[mode]!,
+      );
     }
     return switch (mode) {
       0 => (prefix: '/routed-car', profile: 'driving'),
@@ -125,29 +145,56 @@ class OsmTravelProvider implements MapService {
   }
 
   @override
-  Future<List<List<TravelEstimate?>>> matrix(List<GeoPoint> points, int mode) async {
-    if (!supports(mode)) throw ArgumentError('OpenStreetMap cannot plan this kind of trip');
-    if (points.length < 2) return [for (final _ in points) [const TravelEstimate(seconds: 0, meters: 0)]];
-    if (points.length > maxPoints) throw const TravelProviderException('Too many places for one request.');
+  Future<List<List<TravelEstimate?>>> matrix(
+    List<GeoPoint> points,
+    int mode,
+  ) async {
+    if (!supports(mode)) {
+      throw ArgumentError('OpenStreetMap cannot plan this kind of trip');
+    }
+    if (points.length < 2) {
+      return [
+        for (final _ in points) [const TravelEstimate(seconds: 0, meters: 0)],
+      ];
+    }
+    if (points.length > maxPoints) {
+      throw const TravelProviderException('Too many places for one request.');
+    }
     final p = _profile(mode);
     final coords = points.map((x) => '${x.lng},${x.lat}').join(';');
     final http.Response r;
     try {
-      r = await _http.get(Uri.parse('$_route${p.prefix}/table/v1/${p.profile}/$coords').replace(queryParameters: {'annotations': 'duration,distance'}), headers: _headers);
+      r = await _http.get(
+        Uri.parse('$_route${p.prefix}/table/v1/${p.profile}/$coords')
+            .replace(queryParameters: {'annotations': 'duration,distance'}),
+        headers: _headers,
+      );
     } on Object {
-      throw const TravelProviderException('Could not reach the routing server.');
+      throw const TravelProviderException(
+        'Could not reach the routing server.',
+      );
     }
     if (r.statusCode != 200) _fail(r, 'routing');
     final Map<String, dynamic> body;
     try {
       body = jsonDecode(r.body) as Map<String, dynamic>;
     } on Object {
-      throw const TravelProviderException('The routing server sent something unreadable.');
+      throw const TravelProviderException(
+        'The routing server sent something unreadable.',
+      );
     }
-    if (body['code'] != 'Ok') throw TravelProviderException('The routing server said: ${body['message'] ?? body['code']}');
+    if (body['code'] != 'Ok') {
+      throw TravelProviderException(
+        'The routing server said: ${body['message'] ?? body['code']}',
+      );
+    }
     final durations = body['durations'] as List<dynamic>?;
     final distances = body['distances'] as List<dynamic>?;
-    if (durations == null || durations.length != points.length) throw const TravelProviderException('The routing server sent a table of the wrong size.');
+    if (durations == null || durations.length != points.length) {
+      throw const TravelProviderException(
+        'The routing server sent a table of the wrong size.',
+      );
+    }
     return [
       for (var i = 0; i < points.length; i++)
         [
@@ -157,7 +204,11 @@ class OsmTravelProvider implements MapService {
             else
               TravelEstimate(
                 seconds: ((durations[i] as List<dynamic>)[j] as num).toDouble(),
-                meters: distances == null || (distances[i] as List<dynamic>)[j] == null ? null : ((distances[i] as List<dynamic>)[j] as num).toDouble(),
+                meters:
+                    distances == null ||
+                        (distances[i] as List<dynamic>)[j] == null
+                    ? null
+                    : ((distances[i] as List<dynamic>)[j] as num).toDouble(),
               ),
         ],
     ];

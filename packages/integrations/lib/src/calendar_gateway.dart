@@ -128,7 +128,12 @@ abstract interface class CalendarGateway {
 
   /// Replaces an event. With [ifMatchEtag] the write fails with
   /// [PreconditionFailed] when the event has changed since.
-  Future<RemoteEvent> update(String calendarId, String eventId, EventDraft draft, {String? ifMatchEtag});
+  Future<RemoteEvent> update(
+    String calendarId,
+    String eventId,
+    EventDraft draft, {
+    String? ifMatchEtag,
+  });
 
   Future<void> delete(String calendarId, String eventId);
 }

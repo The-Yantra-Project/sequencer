@@ -16,10 +16,13 @@ class PlannedChunk {
 
   @override
   bool operator ==(Object other) =>
-      other is PlannedChunk && other.start.isAtSameMomentAs(start) && other.end.isAtSameMomentAs(end);
+      other is PlannedChunk &&
+      other.start.isAtSameMomentAs(start) &&
+      other.end.isAtSameMomentAs(end);
 
   @override
-  int get hashCode => Object.hash(start.millisecondsSinceEpoch, end.millisecondsSinceEpoch);
+  int get hashCode =>
+      Object.hash(start.millisecondsSinceEpoch, end.millisecondsSinceEpoch);
 
   @override
   String toString() => '$start-$end';
@@ -27,7 +30,13 @@ class PlannedChunk {
 
 /// One line of the preview.
 class PlannedChange {
-  const PlannedChange(this.taskId, this.kind, this.before, this.after, this.reason);
+  const PlannedChange(
+    this.taskId,
+    this.kind,
+    this.before,
+    this.after,
+    this.reason,
+  );
 
   final String taskId;
   final ChangeKind kind;
@@ -63,7 +72,10 @@ class PlannedTravel {
   /// Same trip at the same instants. Stored times read back as local times, so
   /// instants are compared, not the values.
   bool sameAs(PlannedTravel o) =>
-      key == o.key && start.isAtSameMomentAs(o.start) && end.isAtSameMomentAs(o.end) && minutes == o.minutes;
+      key == o.key &&
+      start.isAtSameMomentAs(o.start) &&
+      end.isAtSameMomentAs(o.end) &&
+      minutes == o.minutes;
 }
 
 /// What happens to travel blocks if the plan is applied.
@@ -125,7 +137,8 @@ class PlanResult {
   bool get blocked => pendingTravel.isNotEmpty;
 
   /// Changes that would write something.
-  Iterable<PlannedChange> get effective => changes.where((c) => c.kind != ChangeKind.unchanged);
+  Iterable<PlannedChange> get effective =>
+      changes.where((c) => c.kind != ChangeKind.unchanged);
 }
 
 /// Everything a pure planning run needs.

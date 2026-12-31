@@ -59,9 +59,10 @@ class _KindsPageState extends State<KindsPage> {
       children: [
         Text(
           'Kinds of Work',
-          style: displayFont(size: 16, weight: FontWeight.w700).copyWith(
-            color: scheme.onSurface,
-          ),
+          style: displayFont(
+            size: 16,
+            weight: FontWeight.w700,
+          ).copyWith(color: scheme.onSurface),
         ),
         const SizedBox(height: 2),
         Text(
@@ -108,8 +109,11 @@ class _KindsPageState extends State<KindsPage> {
             child: ListTile(
               title: Text(
                 '@${e.key}',
-                style: mono(context, size: 12, weight: FontWeight.w700)
-                    .copyWith(color: dark ? indigo300 : indigo700),
+                style: mono(
+                  context,
+                  size: 12,
+                  weight: FontWeight.w700,
+                ).copyWith(color: dark ? indigo300 : indigo700),
               ),
               subtitle: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -189,8 +193,7 @@ class _KindsPageState extends State<KindsPage> {
                           child: Text(_kindText[k]!.$1),
                         ),
                     ],
-                    onChanged: (v) =>
-                        setState(() => _kind = v ?? _kind),
+                    onChanged: (v) => setState(() => _kind = v ?? _kind),
                   ),
                 ),
               ),

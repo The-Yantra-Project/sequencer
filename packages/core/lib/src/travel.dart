@@ -25,7 +25,10 @@ class TravelKey {
 
   @override
   bool operator ==(Object other) =>
-      other is TravelKey && other.from == from && other.to == to && other.mode == mode;
+      other is TravelKey &&
+      other.from == from &&
+      other.to == to &&
+      other.mode == mode;
 
   @override
   int get hashCode => Object.hash(from, to, mode);
@@ -97,7 +100,9 @@ class TravelTimes {
   TravelSource sourceOf(int from, int to, int mode) {
     final k = TravelKey(from, to, mode);
     if (rules[k]?.policy == TravelPolicy.fixed) return TravelSource.fixed;
-    return minutes.containsKey(k) ? TravelSource.provider : TravelSource.estimate;
+    return minutes.containsKey(k)
+        ? TravelSource.provider
+        : TravelSource.estimate;
   }
 
   /// True when the trip is longer than the limit and has no rule yet.
@@ -120,8 +125,8 @@ class TravelTimes {
   }
 
   TravelTimes withRule(TravelKey key, TravelRule rule) => TravelTimes(
-        minutes: minutes,
-        rules: {...rules, key: rule},
-        askOverMinutes: askOverMinutes,
-      );
+    minutes: minutes,
+    rules: {...rules, key: rule},
+    askOverMinutes: askOverMinutes,
+  );
 }

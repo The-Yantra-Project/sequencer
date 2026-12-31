@@ -20,7 +20,8 @@ bool isOwnedByApp(RemoteEvent e) => e.privateProps[seqProp] == '1';
 
 /// A fingerprint of what the app writes for an event.
 String signature(EventDraft d) {
-  final props = d.privateProps.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+  final props = d.privateProps.entries.toList()
+    ..sort((a, b) => a.key.compareTo(b.key));
   final text = [
     d.title,
     d.description,
@@ -37,7 +38,9 @@ String signature(EventDraft d) {
 EventDraft taskDraft(TodoTask todo, PlacementRow p) {
   final text = todo.text.isEmpty ? (todo.id ?? 'Task') : todo.text;
   return EventDraft(
-    title: p.chunkCount > 1 ? '$text (${p.chunkIdx + 1}/${p.chunkCount})' : text,
+    title: p.chunkCount > 1
+        ? '$text (${p.chunkIdx + 1}/${p.chunkCount})'
+        : text,
     description: todo.withTag('own', 'seq').toLine(),
     start: p.startAt.toUtc(),
     end: p.endAt.toUtc(),
@@ -51,13 +54,24 @@ EventDraft taskDraft(TodoTask todo, PlacementRow p) {
 }
 
 /// The event for a trip.
-EventDraft travelDraft(TravelBlockRow b, {String? fromName, String? toName}) => EventDraft(
-      title: 'Travel · ${b.minutes} min by ${travelModes[b.mode.clamp(0, travelModes.length - 1)]}',
-      description: fromName != null && toName != null ? 'From $fromName to $toName' : '',
-      start: b.startAt.toUtc(),
-      end: b.endAt.toUtc(),
-      privateProps: {seqProp: '1', kindProp: 'travel', keyProp: '${b.fromKey}>${b.toKey}'},
-    );
+EventDraft travelDraft(
+  TravelBlockRow b, {
+  String? fromName,
+  String? toName,
+}) => EventDraft(
+  title:
+      'Travel · ${b.minutes} min by ${travelModes[b.mode.clamp(0, travelModes.length - 1)]}',
+  description: fromName != null && toName != null
+      ? 'From $fromName to $toName'
+      : '',
+  start: b.startAt.toUtc(),
+  end: b.endAt.toUtc(),
+  privateProps: {
+    seqProp: '1',
+    kindProp: 'travel',
+    keyProp: '${b.fromKey}>${b.toKey}',
+  },
+);
 
 /// The todo.txt line in an event description that makes the event a task.
 ///
@@ -76,4 +90,5 @@ TodoTask? adoptableLine(String? description) {
 }
 
 /// How many 30 minute slots a stretch of time covers, at least one.
-int slotsFor(DateTime start, DateTime end) => (end.difference(start).inMinutes / slotMin).round().clamp(1, nSlots);
+int slotsFor(DateTime start, DateTime end) =>
+    (end.difference(start).inMinutes / slotMin).round().clamp(1, nSlots);

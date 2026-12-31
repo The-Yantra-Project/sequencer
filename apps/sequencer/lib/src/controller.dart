@@ -400,8 +400,9 @@ class AppController extends ChangeNotifier {
   }
 
   String _travelSummary(RefreshReport r) {
-    if (r.error != null)
+    if (r.error != null) {
       return 'Could not update travel times. ${r.error} Trips use estimates until it works.';
+    }
     final parts = <String>[
       if (r.notFound.isNotEmpty)
         'The map does not know the address of ${r.notFound.join(', ')}.',
@@ -512,8 +513,9 @@ class AppController extends ChangeNotifier {
     final every = settings.syncIntervalMin;
     if (!connection.signedIn || every == 0) return;
     final last = lastSync;
-    if (last != null && env.now().difference(last) < Duration(minutes: every))
+    if (last != null && env.now().difference(last) < Duration(minutes: every)) {
       return;
+    }
     await syncNow();
   }
 

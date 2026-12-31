@@ -83,10 +83,10 @@ class FeedbackService {
     this._learning, {
     this.policy = const FeedbackPolicy(),
     Random? random,
-  })  : _random = random ?? Random.secure(),
-        _moves = UserMovesRepository(db),
-        _asks = FeedbackAsksRepository(db),
-        _tasks = TasksRepository(db);
+  }) : _random = random ?? Random.secure(),
+       _moves = UserMovesRepository(db),
+       _asks = FeedbackAsksRepository(db),
+       _tasks = TasksRepository(db);
 
   final PlanningService _planning;
   final LearningService _learning;
@@ -111,7 +111,10 @@ class FeedbackService {
         continue;
       }
       final week = _planning.weekStartFor(m.toStart, settings);
-      final input = inputs[week] ??= await _planning.buildInput(now: now, weekStart: week);
+      final input = inputs[week] ??= await _planning.buildInput(
+        now: now,
+        weekStart: week,
+      );
       final found = editCandidates(
         input,
         taskId: m.taskId,
@@ -135,7 +138,12 @@ class FeedbackService {
       }
       await _moves.markLearned(m.id, now);
     }
-    return LearnReport(logged: logged, accepted: logged, rejected: 0, learned: learned);
+    return LearnReport(
+      logged: logged,
+      accepted: logged,
+      rejected: 0,
+      learned: learned,
+    );
   }
 
   /// Maybe asks which time the user would have preferred.
@@ -152,29 +160,43 @@ class FeedbackService {
     final settings = (await _planning.loadSettings()).settings;
     if (!settings.askFeedback || settings.maxQuestionsPerWeek == 0) return null;
     if (plan.chooser == ChooserUsed.algorithm) return null;
-    if (await _asks.countSince(now.subtract(const Duration(days: 7))) >= settings.maxQuestionsPerWeek) return null;
+    if (await _asks.countSince(now.subtract(const Duration(days: 7))) >=
+        settings.maxQuestionsPerWeek) {
+      return null;
+    }
     final last = await _asks.latest();
-    if (last != null && now.difference(last.askedAt) < policy.minGap) return null;
+    if (last != null && now.difference(last.askedAt) < policy.minGap) {
+      return null;
+    }
 
     ChoiceEvent? pick;
     for (final id in rejectedTaskIds) {
       for (final e in plan.proposal.choices[id] ?? const <ChoiceEvent>[]) {
         if (e.rows.length < 3) continue;
-        if (pick == null || (e.confidence ?? 1.0) < (pick.confidence ?? 1.0)) pick = e;
+        if (pick == null || (e.confidence ?? 1.0) < (pick.confidence ?? 1.0)) {
+          pick = e;
+        }
       }
     }
     if (pick == null || _random.nextDouble() >= policy.probability) return null;
 
     final scorer = await _learning.currentScorer();
-    final scores = scorer == null ? [for (var i = 0; i < pick.rows.length; i++) -i.toDouble()] : scorer.probs(pick.rows);
+    final scores = scorer == null
+        ? [for (var i = 0; i < pick.rows.length; i++) -i.toDouble()]
+        : scorer.probs(pick.rows);
     final rejectedSlot = pick.starts[pick.chosen];
-    final order = [for (var i = 0; i < pick.rows.length; i++) if (i != pick.chosen) i]
-      ..sort((a, b) => scores[b].compareTo(scores[a]));
+    final order = [
+      for (var i = 0; i < pick.rows.length; i++)
+        if (i != pick.chosen) i,
+    ]..sort((a, b) => scores[b].compareTo(scores[a]));
     final chosen = <int>[];
     for (final i in order) {
       final slot = pick.starts[i];
-      final apart = (rejectedSlot - slot).abs() >= policy.separationSlots &&
-          chosen.every((j) => (pick!.starts[j] - slot).abs() >= policy.separationSlots);
+      final apart =
+          (rejectedSlot - slot).abs() >= policy.separationSlots &&
+          chosen.every(
+            (j) => (pick!.starts[j] - slot).abs() >= policy.separationSlots,
+          );
       if (apart) chosen.add(i);
       if (chosen.length == policy.alternatives) break;
     }
@@ -182,7 +204,11 @@ class FeedbackService {
 
     final task = await _tasks.get(pick.itemId);
     final grid = plan.grid;
-    PlannedChunk at(int slot) => PlannedChunk(grid.slotStart(slot), grid.slotStart(slot + pick!.chunk.slots), pick.chunk.slots);
+    PlannedChunk at(int slot) => PlannedChunk(
+      grid.slotStart(slot),
+      grid.slotStart(slot + pick!.chunk.slots),
+      pick.chunk.slots,
+    );
     return FeedbackPrompt(
       askId: await _asks.add(pick.itemId, now),
       proposalId: plan.proposalId,
@@ -197,7 +223,11 @@ class FeedbackService {
   /// Records the answer. Picking an offered time teaches the scorer that it
   /// was better than the one rejected and than every other candidate.
   /// Declining, with null, teaches nothing and costs nothing.
-  Future<bool> answer(FeedbackPrompt prompt, FeedbackOption? picked, {required DateTime now}) async {
+  Future<bool> answer(
+    FeedbackPrompt prompt,
+    FeedbackOption? picked, {
+    required DateTime now,
+  }) async {
     if (picked == null) {
       await _asks.answer(prompt.askId, picked: false, now: now);
       return false;

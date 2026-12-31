@@ -36,20 +36,19 @@ Future<void> showFeedbackQuestion(
               children: [
                 Text(
                   '✦ ON-DEVICE LEARNING',
-                  style: mono(
-                    context,
-                    size: 10.5,
-                    weight: FontWeight.w700,
-                  ).copyWith(
-                    letterSpacing: 0.6,
-                    color: dark ? spruce300 : spruce700,
-                  ),
+                  style: mono(context, size: 10.5, weight: FontWeight.w700)
+                      .copyWith(
+                        letterSpacing: 0.6,
+                        color: dark ? spruce300 : spruce700,
+                      ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Which time would you have preferred for "${prompt.taskText}"?',
-                  style: displayFont(size: 14, weight: FontWeight.w700)
-                      .copyWith(color: scheme.onSurface),
+                  style: displayFont(
+                    size: 14,
+                    weight: FontWeight.w700,
+                  ).copyWith(color: scheme.onSurface),
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -76,9 +75,10 @@ Future<void> showFeedbackQuestion(
                           ),
                           child: Text(
                             chunkLabel(c, o.chunk),
-                            style: mono(context, size: 12).copyWith(
-                              color: scheme.onSurface,
-                            ),
+                            style: mono(
+                              context,
+                              size: 12,
+                            ).copyWith(color: scheme.onSurface),
                           ),
                         ),
                       ),
@@ -245,7 +245,8 @@ class _PreviewPageState extends State<PreviewPage> {
           final tripCards = [
             for (final key in plan.pendingTravel)
               _TripQuestionCard(
-                title: '${place(key.from)} → ${place(key.to)} by ${travelModes[key.mode]} takes longer than your limit of ${c.settings.askOverMin} minutes.',
+                title:
+                    '${place(key.from)} → ${place(key.to)} by ${travelModes[key.mode]} takes longer than your limit of ${c.settings.askOverMin} minutes.',
                 compact: !wide,
                 busy: _busy,
                 onFull: () => _answerTrip(key, TravelPolicy.full),
@@ -282,76 +283,79 @@ class _PreviewPageState extends State<PreviewPage> {
                 plan.travelChanges.removed.isNotEmpty ||
                 plan.warnings.isNotEmpty ||
                 plan.problems.any((p) => p.blocking))
-              _NotesCard(compact: !wide, children: [
-                if (plan.travelChanges.added.isNotEmpty ||
-                    plan.travelChanges.removed.isNotEmpty) ...[
-                  Text(
-                    'Travel & Notes',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Travel: ${plan.travelChanges.added.length} added, ${plan.travelChanges.removed.length} removed.',
-                    style: TextStyle(
-                      fontSize: wide ? 12 : 11,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  for (final t in plan.travelChanges.added)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        '${timeLabel(c.wall(t.start))}: ${t.minutes} min by ${travelModes[t.mode.clamp(0, travelModes.length - 1)]}, ${t.source == TravelSource.estimate ? 'estimated' : 'from the map'}',
-                        style: TextStyle(
-                          fontSize: wide ? 12 : 11,
-                          color: dark ? slate300 : slate600,
-                        ),
-                      ),
-                    ),
-                ],
-                if (plan.warnings.isNotEmpty ||
-                    plan.problems.any((p) => p.blocking)) ...[
+              _NotesCard(
+                compact: !wide,
+                children: [
                   if (plan.travelChanges.added.isNotEmpty ||
-                      plan.travelChanges.removed.isNotEmpty)
-                    const SizedBox(height: 10),
-                  Text(
-                    'Things to know',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  for (final w in plan.warnings)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Text(
-                        '• ${c.titleOf(w.itemId)}: ${w.message}',
-                        style: TextStyle(
-                          fontSize: wide ? 12 : 11,
-                          color: dark ? slate300 : slate600,
-                        ),
+                      plan.travelChanges.removed.isNotEmpty) ...[
+                    Text(
+                      'Travel & Notes',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
                       ),
                     ),
-                  for (final p in plan.problems.where((p) => p.blocking))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Text(
-                        '• ${c.titleOf(p.taskId)} was left out: ${p.messages.join(', ')}',
-                        style: TextStyle(
-                          fontSize: wide ? 12 : 11,
-                          color: scheme.error,
-                        ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Travel: ${plan.travelChanges.added.length} added, ${plan.travelChanges.removed.length} removed.',
+                      style: TextStyle(
+                        fontSize: wide ? 12 : 11,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
                       ),
                     ),
+                    for (final t in plan.travelChanges.added)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${timeLabel(c.wall(t.start))}: ${t.minutes} min by ${travelModes[t.mode.clamp(0, travelModes.length - 1)]}, ${t.source == TravelSource.estimate ? 'estimated' : 'from the map'}',
+                          style: TextStyle(
+                            fontSize: wide ? 12 : 11,
+                            color: dark ? slate300 : slate600,
+                          ),
+                        ),
+                      ),
+                  ],
+                  if (plan.warnings.isNotEmpty ||
+                      plan.problems.any((p) => p.blocking)) ...[
+                    if (plan.travelChanges.added.isNotEmpty ||
+                        plan.travelChanges.removed.isNotEmpty)
+                      const SizedBox(height: 10),
+                    Text(
+                      'Things to know',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    for (final w in plan.warnings)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          '• ${c.titleOf(w.itemId)}: ${w.message}',
+                          style: TextStyle(
+                            fontSize: wide ? 12 : 11,
+                            color: dark ? slate300 : slate600,
+                          ),
+                        ),
+                      ),
+                    for (final p in plan.problems.where((p) => p.blocking))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          '• ${c.titleOf(p.taskId)} was left out: ${p.messages.join(', ')}',
+                          style: TextStyle(
+                            fontSize: wide ? 12 : 11,
+                            color: scheme.error,
+                          ),
+                        ),
+                      ),
+                  ],
                 ],
-              ]),
+              ),
           ];
 
           final applyLabel = ticked == 1
@@ -422,13 +426,14 @@ class _PreviewPageState extends State<PreviewPage> {
                                     ),
                                     child: Text(
                                       'DRY RUN',
-                                      style: mono(
-                                        context,
-                                        size: 10,
-                                        weight: FontWeight.w700,
-                                      ).copyWith(
-                                        color: dark ? spruce200 : spruce700,
-                                      ),
+                                      style:
+                                          mono(
+                                            context,
+                                            size: 10,
+                                            weight: FontWeight.w700,
+                                          ).copyWith(
+                                            color: dark ? spruce200 : spruce700,
+                                          ),
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -439,13 +444,14 @@ class _PreviewPageState extends State<PreviewPage> {
                                       children: [
                                         Text(
                                           'Review the plan',
-                                          style: displayFont(
-                                            size: 16,
-                                            weight: FontWeight.w800,
-                                          ).copyWith(
-                                            height: 1.0,
-                                            color: scheme.onSurface,
-                                          ),
+                                          style:
+                                              displayFont(
+                                                size: 16,
+                                                weight: FontWeight.w800,
+                                              ).copyWith(
+                                                height: 1.0,
+                                                color: scheme.onSurface,
+                                              ),
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
@@ -543,9 +549,7 @@ class _PreviewPageState extends State<PreviewPage> {
                               ),
                               decoration: BoxDecoration(
                                 color: dark ? obsidian900 : Colors.white,
-                                border: Border(
-                                  top: BorderSide(color: border),
-                                ),
+                                border: Border(top: BorderSide(color: border)),
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.end,
@@ -633,13 +637,14 @@ class _PreviewPageState extends State<PreviewPage> {
                               children: [
                                 Text(
                                   'Review the plan',
-                                  style: displayFont(
-                                    size: 14,
-                                    weight: FontWeight.w800,
-                                  ).copyWith(
-                                    height: 1.1,
-                                    color: scheme.onSurface,
-                                  ),
+                                  style:
+                                      displayFont(
+                                        size: 14,
+                                        weight: FontWeight.w800,
+                                      ).copyWith(
+                                        height: 1.1,
+                                        color: scheme.onSurface,
+                                      ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -676,7 +681,9 @@ class _PreviewPageState extends State<PreviewPage> {
                         ],
                         if (notes.isNotEmpty && diffCards.isNotEmpty)
                           const SizedBox(height: 12),
-                        if (notes.isNotEmpty && tripCards.isNotEmpty && diffCards.isEmpty)
+                        if (notes.isNotEmpty &&
+                            tripCards.isNotEmpty &&
+                            diffCards.isEmpty)
                           const SizedBox(height: 12),
                         ...notes,
                       ],
@@ -767,14 +774,15 @@ class _PreviewPageState extends State<PreviewPage> {
             children: [
               Text(
                 _kind(ch),
-                style: mono(
-                  context,
-                  size: wide ? 10 : 9.5,
-                  weight: FontWeight.w700,
-                ).copyWith(
-                  letterSpacing: 0.4,
-                  color: dark ? spruce300 : spruce700,
-                ),
+                style:
+                    mono(
+                      context,
+                      size: wide ? 10 : 9.5,
+                      weight: FontWeight.w700,
+                    ).copyWith(
+                      letterSpacing: 0.4,
+                      color: dark ? spruce300 : spruce700,
+                    ),
               ),
               const SizedBox(height: 2),
               Text(
@@ -810,16 +818,15 @@ class _PreviewPageState extends State<PreviewPage> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: dark
-                        ? spruce900.withValues(alpha: 0.4)
-                        : spruce50,
+                    color: dark ? spruce900.withValues(alpha: 0.4) : spruce50,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     '→ ${chunkLabel(c, chunk)}',
-                    style: mono(context, size: wide ? 11 : 10.5).copyWith(
-                      color: dark ? spruce200 : spruce800,
-                    ),
+                    style: mono(
+                      context,
+                      size: wide ? 11 : 10.5,
+                    ).copyWith(color: dark ? spruce200 : spruce800),
                   ),
                 ),
               if (ch.kind == ChangeKind.pushed)
@@ -883,9 +890,7 @@ class _TripQuestionCard extends StatelessWidget {
         color: dark ? amber950.withValues(alpha: 0.5) : amber50,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: dark
-              ? amber800.withValues(alpha: 0.7)
-              : amber200,
+          color: dark ? amber800.withValues(alpha: 0.7) : amber200,
         ),
       ),
       child: Column(

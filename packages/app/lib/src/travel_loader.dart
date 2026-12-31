@@ -11,18 +11,24 @@ const String travelBucket = TravelRepository.bucket;
 /// places as the settings list them.
 class TravelLoader {
   TravelLoader(SequencerDatabase db)
-      : _places = PlacesRepository(db),
-        _travel = TravelRepository(db);
+    : _places = PlacesRepository(db),
+      _travel = TravelRepository(db);
 
   final PlacesRepository _places;
   final TravelRepository _travel;
 
-  Future<TravelTimes> load(Settings settings, DateTime now, {Duration maxAge = const Duration(days: 7)}) async {
+  Future<TravelTimes> load(
+    Settings settings,
+    DateTime now, {
+    Duration maxAge = const Duration(days: 7),
+  }) async {
     final stored = await _places.all();
     final idByIndex = <int, int>{};
     final indexById = <int, int>{};
     for (var i = 0; i < settings.places.length; i++) {
-      final match = stored.where((p) => p.name == settings.places[i].name).firstOrNull;
+      final match = stored
+          .where((p) => p.name == settings.places[i].name)
+          .firstOrNull;
       if (match != null) {
         idByIndex[i] = match.id;
         indexById[match.id] = i;
@@ -34,14 +40,11 @@ class TravelLoader {
       final from = indexById[r.fromPlace];
       final to = indexById[r.toPlace];
       if (from == null || to == null) continue;
-      rules[TravelKey(from, to, r.mode)] = TravelRule(
-        switch (r.policy) {
-          TravelPolicyKind.full => TravelPolicy.full,
-          TravelPolicyKind.fixed => TravelPolicy.fixed,
-          TravelPolicyKind.none => TravelPolicy.none,
-        },
-        fixedMinutes: r.fixedMinutes,
-      );
+      rules[TravelKey(from, to, r.mode)] = TravelRule(switch (r.policy) {
+        TravelPolicyKind.full => TravelPolicy.full,
+        TravelPolicyKind.fixed => TravelPolicy.fixed,
+        TravelPolicyKind.none => TravelPolicy.none,
+      }, fixedMinutes: r.fixedMinutes);
     }
 
     final cached = await _travel.fresh(maxAge: maxAge, now: now);
@@ -50,11 +53,21 @@ class TravelLoader {
       for (final b in idByIndex.entries) {
         if (a.key == b.key) continue;
         for (var mode = 0; mode < travelModes.length; mode++) {
-          final row = cached[TravelRepository.cacheKey(a.value, b.value, mode, travelBucket)];
+          final row =
+              cached[TravelRepository.cacheKey(
+                a.value,
+                b.value,
+                mode,
+                travelBucket,
+              )];
           if (row != null) minutes[TravelKey(a.key, b.key, mode)] = row.minutes;
         }
       }
     }
-    return TravelTimes(minutes: minutes, rules: rules, askOverMinutes: settings.askOverMin);
+    return TravelTimes(
+      minutes: minutes,
+      rules: rules,
+      askOverMinutes: settings.askOverMin,
+    );
   }
 }

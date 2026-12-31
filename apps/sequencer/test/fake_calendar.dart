@@ -160,8 +160,9 @@ class FakeCalendar implements CalendarGateway {
 
   @override
   Future<RemoteEvent> insert(String calendarId, EventDraft draft) async {
-    if (failInsertTitles.contains(draft.title))
+    if (failInsertTitles.contains(draft.title)) {
       throw const CalendarException(500, 'boom');
+    }
     final e = addRemote(
       calendarId,
       start: draft.start,
@@ -189,8 +190,9 @@ class FakeCalendar implements CalendarGateway {
       failNextUpdateWithPrecondition--;
       throw const PreconditionFailed();
     }
-    if (ifMatchEtag != null && ifMatchEtag != item.event.etag)
+    if (ifMatchEtag != null && ifMatchEtag != item.event.etag) {
       throw const PreconditionFailed();
+    }
     item.event = RemoteEvent(
       id: eventId,
       calendarId: cal,

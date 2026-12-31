@@ -6,6 +6,7 @@ import 'slot_rules.dart';
 import 'travel.dart';
 
 export 'grid.dart';
+
 const int meeting = 4;
 const List<String> kinds = ['deep', 'admin', 'health', 'errand'];
 
@@ -33,19 +34,22 @@ class Task {
   });
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
-        kind: j['kind'] as int,
-        slots: j['slots'] as int,
-        priority: j['priority'] as int,
-        dueDay: j['due_day'] as int,
-        window: j['window'] == null
-            ? null
-            : ((j['window'] as List).cast<int>()[0], (j['window'] as List).cast<int>()[1]),
-        place: j['place'] as int,
-        shared: j['shared'] as bool,
-        after: j['after'] as int,
-        mode: (j['mode'] as int?) ?? 0,
-        contexts: ((j['contexts'] as List?) ?? const []).cast<String>(),
-      );
+    kind: j['kind'] as int,
+    slots: j['slots'] as int,
+    priority: j['priority'] as int,
+    dueDay: j['due_day'] as int,
+    window: j['window'] == null
+        ? null
+        : (
+            (j['window'] as List).cast<int>()[0],
+            (j['window'] as List).cast<int>()[1],
+          ),
+    place: j['place'] as int,
+    shared: j['shared'] as bool,
+    after: j['after'] as int,
+    mode: (j['mode'] as int?) ?? 0,
+    contexts: ((j['contexts'] as List?) ?? const []).cast<String>(),
+  );
 
   final int kind;
   final int slots;
@@ -63,27 +67,27 @@ class Task {
   final List<String> contexts;
 
   Task copyWith({int? slots, int? priority, int? dueDay, int? after}) => Task(
-        kind: kind,
-        slots: slots ?? this.slots,
-        priority: priority ?? this.priority,
-        dueDay: dueDay ?? this.dueDay,
-        window: window,
-        place: place,
-        shared: shared,
-        after: after ?? this.after,
-        mode: mode,
-        contexts: contexts,
-      );
+    kind: kind,
+    slots: slots ?? this.slots,
+    priority: priority ?? this.priority,
+    dueDay: dueDay ?? this.dueDay,
+    window: window,
+    place: place,
+    shared: shared,
+    after: after ?? this.after,
+    mode: mode,
+    contexts: contexts,
+  );
 }
 
 /// What occupies each slot of the week.
 class World {
   World()
-      : busy = List.filled(nSlots, false),
-        kindAt = List.filled(nSlots, -1),
-        placeAt = List.filled(nSlots, -1),
-        big = List.filled(nSlots, false),
-        modeAt = List.filled(nSlots, 0);
+    : busy = List.filled(nSlots, false),
+      kindAt = List.filled(nSlots, -1),
+      placeAt = List.filled(nSlots, -1),
+      big = List.filled(nSlots, false),
+      modeAt = List.filled(nSlots, 0);
 
   factory World.fromJson(Map<String, dynamic> j) {
     final w = World();
@@ -99,7 +103,13 @@ class World {
   World._(this.busy, this.kindAt, this.placeAt, this.big, this.modeAt);
 
   /// An independent copy.
-  World copy() => World._(List.of(busy), List.of(kindAt), List.of(placeAt), List.of(big), List.of(modeAt));
+  World copy() => World._(
+    List.of(busy),
+    List.of(kindAt),
+    List.of(placeAt),
+    List.of(big),
+    List.of(modeAt),
+  );
 
   final List<bool> busy;
   final List<int> kindAt;
@@ -109,7 +119,14 @@ class World {
   /// Travel mode used to reach each occupied slot's item.
   final List<int> modeAt;
 
-  void occupy(int start, int slots, int kind, int place, {bool isBig = false, int mode = 0}) {
+  void occupy(
+    int start,
+    int slots,
+    int kind,
+    int place, {
+    bool isBig = false,
+    int mode = 0,
+  }) {
     for (var i = start; i < start + slots; i++) {
       busy[i] = true;
       kindAt[i] = kind;
@@ -176,7 +193,8 @@ List<int> candidateStarts(
     final inDay = s % slotsPerDay;
     final inWaking = rules == null
         ? inDay >= wake && inDay + task.slots <= sleep
-        : inDay + task.slots <= slotsPerDay && rules.allows(task.contexts, s, task.slots);
+        : inDay + task.slots <= slotsPerDay &&
+              rules.allows(task.contexts, s, task.slots);
     if (s >= minStart &&
         inWaking &&
         s ~/ slotsPerDay <= task.dueDay &&
@@ -194,13 +212,20 @@ List<int> candidateStarts(
     final day = s ~/ slotsPerDay;
     final nearP = p >= 0 && p ~/ slotsPerDay == day;
     final nearQ = q < nSlots && q ~/ slotsPerDay == day;
-    final needP = nearP ? times.slots(world.placeAt[p], task.place, task.mode) + bufferSlots : 0;
-    final needQ = nearQ ? times.slots(task.place, world.placeAt[q], world.modeAt[q]) + bufferSlots : 0;
+    final needP = nearP
+        ? times.slots(world.placeAt[p], task.place, task.mode) + bufferSlots
+        : 0;
+    final needQ = nearQ
+        ? times.slots(task.place, world.placeAt[q], world.modeAt[q]) +
+              bufferSlots
+        : 0;
     final leave = rules != null && homePlace != null && !nearP
         ? times.slots(homePlace, task.place, task.mode)
         : 0;
-    final badLeave = leave > 0 && s % slotsPerDay - rules!.dayStartSlot(day) < leave;
-    final bad = badLeave || (nearP && s - 1 - p < needP) || (nearQ && q - end < needQ);
+    final badLeave =
+        leave > 0 && s % slotsPerDay - rules!.dayStartSlot(day) < leave;
+    final bad =
+        badLeave || (nearP && s - 1 - p < needP) || (nearQ && q - end < needQ);
     if (!bad) out.add(s);
   }
   return out;

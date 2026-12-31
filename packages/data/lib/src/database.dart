@@ -8,24 +8,26 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [
-  Tasks,
-  TaskTags,
-  Placements,
-  CalendarEvents,
-  TravelBlocks,
-  TravelCache,
-  TravelRules,
-  Places,
-  PlaceContexts,
-  SyncStates,
-  Decisions,
-  ScorerStates,
-  AppSettings,
-  UserMoves,
-  FeedbackAsks,
-  AppState,
-])
+@DriftDatabase(
+  tables: [
+    Tasks,
+    TaskTags,
+    Placements,
+    CalendarEvents,
+    TravelBlocks,
+    TravelCache,
+    TravelRules,
+    Places,
+    PlaceContexts,
+    SyncStates,
+    Decisions,
+    ScorerStates,
+    AppSettings,
+    UserMoves,
+    FeedbackAsks,
+    AppState,
+  ],
+)
 class SequencerDatabase extends _$SequencerDatabase {
   SequencerDatabase(super.e);
 
@@ -43,14 +45,14 @@ class SequencerDatabase extends _$SequencerDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
-        beforeOpen: (details) async {
-          final on = await customSelect('PRAGMA foreign_keys').getSingle();
-          if (on.data.values.first != 1) {
-            throw StateError(
-              'Foreign keys are off. Open the database with setup: SequencerDatabase.configure.',
-            );
-          }
-        },
-      );
+    onCreate: (m) => m.createAll(),
+    beforeOpen: (details) async {
+      final on = await customSelect('PRAGMA foreign_keys').getSingle();
+      if (on.data.values.first != 1) {
+        throw StateError(
+          'Foreign keys are off. Open the database with setup: SequencerDatabase.configure.',
+        );
+      }
+    },
+  );
 }

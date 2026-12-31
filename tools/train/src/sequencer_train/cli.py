@@ -9,9 +9,9 @@ import numpy as np
 
 from . import dataset
 from .features import FEATURE_NAMES
+from .mlp import MLPScorer
 from .model import LinearScorer, baseline, confidence, quality
 from .personas import PERSONAS
-from .mlp import MLPScorer
 from .prior import neutral
 
 K = 48

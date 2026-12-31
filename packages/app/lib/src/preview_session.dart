@@ -23,8 +23,14 @@ import 'planning_service.dart';
 /// teach the scorer. Choices that only changed because of someone else's
 /// untick are not counted either way.
 class PreviewSession {
-  PreviewSession._(this._service, this._learning, this._feedback, this.now, this._weekStart, this.original)
-      : _current = original;
+  PreviewSession._(
+    this._service,
+    this._learning,
+    this._feedback,
+    this.now,
+    this._weekStart,
+    this.original,
+  ) : _current = original;
 
   final PlanningService _service;
   final LearningService _learning;
@@ -48,7 +54,14 @@ class PreviewSession {
     LocalDate? weekStart,
   }) async {
     final plan = await service.plan(now: now, weekStart: weekStart);
-    return PreviewSession._(service, learning, feedback, now, plan.grid.start, plan);
+    return PreviewSession._(
+      service,
+      learning,
+      feedback,
+      now,
+      plan.grid.start,
+      plan,
+    );
   }
 
   void _check() {
@@ -83,19 +96,29 @@ class PreviewSession {
       final first = original.changes.where((c) => c.taskId == id).firstOrNull;
       (first != null && first.before.isNotEmpty ? kept : excluded).add(id);
     }
-    _current = await _service.plan(now: now, weekStart: _weekStart, kept: kept, excluded: excluded);
+    _current = await _service.plan(
+      now: now,
+      weekStart: _weekStart,
+      kept: kept,
+      excluded: excluded,
+    );
     _dirty = false;
     return _current;
   }
 
   /// Answers a long trip the plan was waiting on, and plans again.
-  Future<PlanResult> answerTravel(TravelKey key, TravelPolicy policy, {int fixedMinutes = 0}) async {
+  Future<PlanResult> answerTravel(
+    TravelKey key,
+    TravelPolicy policy, {
+    int fixedMinutes = 0,
+  }) async {
     _check();
     await _service.answerTravel(key, policy, fixedMinutes: fixedMinutes);
     return revise();
   }
 
-  String get _mode => original.chooser == ChooserUsed.model ? 'model' : 'algorithm';
+  String get _mode =>
+      original.chooser == ChooserUsed.model ? 'model' : 'algorithm';
 
   Map<String, ChoiceOutcome> _outcomes() {
     final out = <String, ChoiceOutcome>{};
@@ -105,8 +128,13 @@ class PreviewSession {
         continue;
       }
       final before = original.changes.firstWhere((c) => c.taskId == id).after;
-      final now = _current.changes.where((c) => c.taskId == id).firstOrNull?.after;
-      if (now != null && _sameChunks(before, now)) out[id] = ChoiceOutcome.accepted;
+      final now = _current.changes
+          .where((c) => c.taskId == id)
+          .firstOrNull
+          ?.after;
+      if (now != null && _sameChunks(before, now)) {
+        out[id] = ChoiceOutcome.accepted;
+      }
     }
     return out;
   }
@@ -126,7 +154,8 @@ class PreviewSession {
   /// The result may carry a question for the user: after a rejection the app
   /// sometimes asks which time they would have preferred. Show it and pass
   /// the answer to [FeedbackService.answer], or ignore it.
-  Future<({ApplyReport applied, LearnReport learned, FeedbackPrompt? prompt})> apply() async {
+  Future<({ApplyReport applied, LearnReport learned, FeedbackPrompt? prompt})>
+  apply() async {
     _check();
     if (_dirty) await revise();
     if (_current.blocked) throw PlanBlockedException(_current.pendingTravel);
@@ -147,7 +176,10 @@ class PreviewSession {
     _closed = true;
     final prompt = await _feedback?.maybeAsk(
       plan: original,
-      rejectedTaskIds: [for (final o in outcomes.entries) if (o.value == ChoiceOutcome.rejected) o.key],
+      rejectedTaskIds: [
+        for (final o in outcomes.entries)
+          if (o.value == ChoiceOutcome.rejected) o.key,
+      ],
       now: now,
     );
     return (applied: result.applied, learned: result.learned, prompt: prompt);
@@ -161,12 +193,19 @@ class PreviewSession {
       proposalId: original.proposalId,
       mode: _mode,
       choices: original.proposal.choices,
-      outcomes: {for (final id in original.proposal.choices.keys) id: ChoiceOutcome.rejected},
+      outcomes: {
+        for (final id in original.proposal.choices.keys)
+          id: ChoiceOutcome.rejected,
+      },
       learn: false,
       now: now,
     );
     _closed = true;
-    final prompt = await _feedback?.maybeAsk(plan: original, rejectedTaskIds: original.proposal.choices.keys, now: now);
+    final prompt = await _feedback?.maybeAsk(
+      plan: original,
+      rejectedTaskIds: original.proposal.choices.keys,
+      now: now,
+    );
     return (learned: report, prompt: prompt);
   }
 }

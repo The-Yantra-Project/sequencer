@@ -10,7 +10,12 @@ enum ChoiceOutcome { accepted, rejected }
 
 /// What recording an outcome did.
 class LearnReport {
-  const LearnReport({required this.logged, required this.accepted, required this.rejected, required this.learned});
+  const LearnReport({
+    required this.logged,
+    required this.accepted,
+    required this.rejected,
+    required this.learned,
+  });
 
   final int logged;
   final int accepted;
@@ -28,10 +33,14 @@ class LearnReport {
 /// acceptance rate that can switch the app back to the algorithm, and the
 /// scorer is not changed by it.
 class LearningService {
-  LearningService(SequencerDatabase db, {this.shippedWeightsJson, this.candidatesPerDecision = 24, Random? random})
-      : _random = random ?? Random.secure(),
-        _decisions = DecisionsRepository(db),
-        _scorer = ScorerRepository(db);
+  LearningService(
+    SequencerDatabase db, {
+    this.shippedWeightsJson,
+    this.candidatesPerDecision = 24,
+    Random? random,
+  }) : _random = random ?? Random.secure(),
+       _decisions = DecisionsRepository(db),
+       _scorer = ScorerRepository(db);
 
   final DecisionsRepository _decisions;
   final ScorerRepository _scorer;
@@ -45,8 +54,14 @@ class LearningService {
   final int candidatesPerDecision;
 
   List<List<double>> _pack(ChoiceEvent e) {
-    final others = [for (var i = 0; i < e.rows.length; i++) if (i != e.chosen) i]..shuffle(_random);
-    return [e.rows[e.chosen], for (final i in others.take(candidatesPerDecision - 1)) e.rows[i]];
+    final others = [
+      for (var i = 0; i < e.rows.length; i++)
+        if (i != e.chosen) i,
+    ]..shuffle(_random);
+    return [
+      e.rows[e.chosen],
+      for (final i in others.take(candidatesPerDecision - 1)) e.rows[i],
+    ];
   }
 
   /// Logs every choice of the tasks in [outcomes] and, for the model, learns
@@ -80,7 +95,12 @@ class LearningService {
       }
     }
     final learned = await _learnFrom(toLearn, now);
-    return LearnReport(logged: logged, accepted: accepted, rejected: rejected, learned: learned);
+    return LearnReport(
+      logged: logged,
+      accepted: accepted,
+      rejected: rejected,
+      learned: learned,
+    );
   }
 
   /// The scorer as it stands: the user's learned weights, or the shipped
@@ -113,8 +133,14 @@ class LearningService {
     required DateTime now,
     double rate = 0.1,
   }) async {
-    final others = [for (var i = 0; i < rows.length; i++) if (i != chosen) i]..shuffle(_random);
-    final packed = [rows[chosen], for (final i in others.take(candidatesPerDecision - 1)) rows[i]];
+    final others = [
+      for (var i = 0; i < rows.length; i++)
+        if (i != chosen) i,
+    ]..shuffle(_random);
+    final packed = [
+      rows[chosen],
+      for (final i in others.take(candidatesPerDecision - 1)) rows[i],
+    ];
     await _decisions.log(
       proposalId: proposalId,
       taskId: taskId,
@@ -127,7 +153,11 @@ class LearningService {
     return await _learnFrom([packed], now, rate: rate) > 0;
   }
 
-  Future<int> _learnFrom(List<List<List<double>>> examples, DateTime now, {double rate = 0.05}) async {
+  Future<int> _learnFrom(
+    List<List<List<double>>> examples,
+    DateTime now, {
+    double rate = 0.05,
+  }) async {
     if (examples.isEmpty) return 0;
     final stored = await _scorer.loadWeights();
     final json = stored ?? shippedWeightsJson;
@@ -138,11 +168,17 @@ class LearningService {
     } on FormatException {
       return 0;
     }
-    final prior = shippedWeightsJson == null ? null : LinearScorer.fromJson(shippedWeightsJson!).weights;
+    final prior = shippedWeightsJson == null
+        ? null
+        : LinearScorer.fromJson(shippedWeightsJson!).weights;
     for (final rows in examples) {
       scorer.learn(rows, 0, prior: prior, lr: rate);
     }
-    await _scorer.saveWeights(scorer.toJson(), decisionsSeen: await _scorer.decisionsSeen() + examples.length, now: now);
+    await _scorer.saveWeights(
+      scorer.toJson(),
+      decisionsSeen: await _scorer.decisionsSeen() + examples.length,
+      now: now,
+    );
     return examples.length;
   }
 }

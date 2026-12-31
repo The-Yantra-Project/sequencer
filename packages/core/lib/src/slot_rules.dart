@@ -45,14 +45,15 @@ class SlotCell {
   /// The slot or slots that made this cell, for messages.
   final String name;
 
-  bool get isHardBlocked => rule == SlotRule.blocked && severity == Severity.hard;
+  bool get isHardBlocked =>
+      rule == SlotRule.blocked && severity == Severity.hard;
 }
 
 int _rank(SlotCell c) => switch (c.rule) {
-      SlotRule.blocked => c.severity == Severity.hard ? 3 : 2,
-      SlotRule.context => 1,
-      SlotRule.free => 0,
-    };
+  SlotRule.blocked => c.severity == Severity.hard ? 3 : 2,
+  SlotRule.context => 1,
+  SlotRule.free => 0,
+};
 
 /// Applies the slot rules to a day grid: `result[weekday - 1][cell]`, where
 /// Monday is weekday 1 and a cell is 30 minutes.
@@ -63,20 +64,35 @@ int _rank(SlotCell c) => switch (c.rule) {
 /// a hard block beats a soft block, which beats a context rule, which beats
 /// free time; context rules that overlap combine their contexts.
 List<List<SlotCell>> compileSlots(List<TimeSlot> slots) {
-  final grid = List.generate(7, (_) => List<SlotCell>.filled(slotsPerDay, SlotCell.free));
+  final grid = List.generate(
+    7,
+    (_) => List<SlotCell>.filled(slotsPerDay, SlotCell.free),
+  );
   void apply(int day, int from, int to, TimeSlot t) {
     for (var c = 0; c < slotsPerDay; c++) {
       final a = c * slotMin;
       final b = a + slotMin;
-      final covered = t.rule == SlotRule.blocked ? a < to && b > from : a >= from && b <= to;
+      final covered = t.rule == SlotRule.blocked
+          ? a < to && b > from
+          : a >= from && b <= to;
       if (!covered) continue;
-      final next = SlotCell(t.rule, t.severity, t.rule == SlotRule.context ? t.contexts.toSet() : const {}, t.name);
+      final next = SlotCell(
+        t.rule,
+        t.severity,
+        t.rule == SlotRule.context ? t.contexts.toSet() : const {},
+        t.name,
+      );
       final cur = grid[day][c];
       if (_rank(next) > _rank(cur)) {
         grid[day][c] = next;
       } else if (_rank(next) == _rank(cur) && next.rule == SlotRule.context) {
-        final both = cur.name == next.name || cur.name.isEmpty ? next.name : '${cur.name} + ${next.name}';
-        grid[day][c] = SlotCell(SlotRule.context, Severity.soft, {...cur.contexts, ...next.contexts}, both);
+        final both = cur.name == next.name || cur.name.isEmpty
+            ? next.name
+            : '${cur.name} + ${next.name}';
+        grid[day][c] = SlotCell(SlotRule.context, Severity.soft, {
+          ...cur.contexts,
+          ...next.contexts,
+        }, both);
       }
     }
   }
@@ -114,9 +130,11 @@ class SlotRules {
     return slotsPerDay;
   }
 
-  SlotCell cell(int slot) => grid[(firstWeekday - 1 + slot ~/ slotsPerDay) % 7][slot % slotsPerDay];
+  SlotCell cell(int slot) =>
+      grid[(firstWeekday - 1 + slot ~/ slotsPerDay) % 7][slot % slotsPerDay];
 
-  static bool _matches(SlotCell c, List<String> contexts) => contexts.any(c.contexts.contains);
+  static bool _matches(SlotCell c, List<String> contexts) =>
+      contexts.any(c.contexts.contains);
 
   /// False when any cell of [slots] slots from [start] is a hard block, or a
   /// hard context cell that none of [contexts] matches.
@@ -124,7 +142,11 @@ class SlotRules {
     for (var s = start; s < start + slots; s++) {
       final c = cell(s);
       if (c.isHardBlocked) return false;
-      if (c.rule == SlotRule.context && c.severity == Severity.hard && !_matches(c, contexts)) return false;
+      if (c.rule == SlotRule.context &&
+          c.severity == Severity.hard &&
+          !_matches(c, contexts)) {
+        return false;
+      }
     }
     return true;
   }

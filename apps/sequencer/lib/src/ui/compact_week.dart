@@ -77,11 +77,7 @@ class CompactWeek extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Container(
-                      width: 1,
-                      height: 16,
-                      color: border,
-                    ),
+                    Container(width: 1, height: 16, color: border),
                     Tooltip(
                       message: 'Next week',
                       child: InkWell(
@@ -113,7 +109,9 @@ class CompactWeek extends StatelessWidget {
               children: [
                 for (var i = 0; i < days.length; i++) ...[
                   if (i > 0) const SizedBox(width: 6),
-                  Expanded(child: _dayCell(context, c, days[i], selected, today)),
+                  Expanded(
+                    child: _dayCell(context, c, days[i], selected, today),
+                  ),
                 ],
               ],
             ),
@@ -126,8 +124,10 @@ class CompactWeek extends StatelessWidget {
                   '${longDayLabel(DateTime(selected.year, selected.month, selected.day))} · ${chosen.length} ${chosen.length == 1 ? 'item' : 'items'}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: displayFont(size: 12, weight: FontWeight.w700)
-                      .copyWith(color: dark ? spruce300 : spruce700),
+                  style: displayFont(
+                    size: 12,
+                    weight: FontWeight.w700,
+                  ).copyWith(color: dark ? spruce300 : spruce700),
                 ),
               ),
               const SizedBox(width: 8),
@@ -196,16 +196,11 @@ class CompactWeek extends StatelessWidget {
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
             color: isSelected
-                ? (dark
-                      ? spruce900.withValues(alpha: 0.6)
-                      : spruce100)
+                ? (dark ? spruce900.withValues(alpha: 0.6) : spruce100)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: isSelected
-                ? Border.all(
-                    color: dark ? spruce400 : spruce500,
-                    width: 1,
-                  )
+                ? Border.all(color: dark ? spruce400 : spruce500, width: 1)
                 : null,
           ),
           child: Column(
@@ -221,11 +216,16 @@ class CompactWeek extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '${d.day}',
-                style: mono(
-                  context,
-                  size: 9.5,
-                  weight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                ).copyWith(color: isSelected ? (dark ? spruce300 : spruce700) : (dark ? slate400 : slate400)),
+                style:
+                    mono(
+                      context,
+                      size: 9.5,
+                      weight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    ).copyWith(
+                      color: isSelected
+                          ? (dark ? spruce300 : spruce700)
+                          : (dark ? slate400 : slate400),
+                    ),
               ),
               const SizedBox(height: 6),
               Container(

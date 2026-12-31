@@ -39,8 +39,8 @@ class RefreshReport {
 /// younger than [maxAge] are not asked for again.
 class TravelRefresher {
   TravelRefresher(SequencerDatabase db, {this.maxAge = const Duration(days: 7)})
-      : _places = PlacesRepository(db),
-        _travel = TravelRepository(db);
+    : _places = PlacesRepository(db),
+      _travel = TravelRepository(db);
 
   final Duration maxAge;
   final PlacesRepository _places;
@@ -66,7 +66,9 @@ class TravelRefresher {
       }
       final knownLat = row.row.lat;
       final knownLng = row.row.lng;
-      GeoPoint? point = knownLat == null || knownLng == null ? null : GeoPoint(knownLat, knownLng);
+      GeoPoint? point = knownLat == null || knownLng == null
+          ? null
+          : GeoPoint(knownLat, knownLng);
       if (point == null) {
         try {
           final found = await provider.geocode(row.row.address);
@@ -93,22 +95,37 @@ class TravelRefresher {
         report.unsupported.add(mode);
         continue;
       }
-      String key(int i, int j) => TravelRepository.cacheKey(located[i].$1.id, located[j].$1.id, mode, TravelRepository.bucket);
+      String key(int i, int j) => TravelRepository.cacheKey(
+        located[i].$1.id,
+        located[j].$1.id,
+        mode,
+        TravelRepository.bucket,
+      );
       final wanted = [
         for (var i = 0; i < located.length; i++)
           for (var j = 0; j < located.length; j++)
             if (i != j) (i, j),
       ];
-      if (!force && wanted.every((p) => fresh.containsKey(key(p.$1, p.$2)))) continue;
+      if (!force && wanted.every((p) => fresh.containsKey(key(p.$1, p.$2)))) {
+        continue;
+      }
       try {
-        final table = await provider.matrix([for (final l in located) l.$2], mode);
+        final table = await provider.matrix([
+          for (final l in located) l.$2,
+        ], mode);
         for (final (i, j) in wanted) {
           final e = table[i][j];
           if (e == null) {
             report.unroutable++;
             continue;
           }
-          await _travel.putCache(key(i, j), provider.name, e.minutes, meters: e.meters?.round(), now: now);
+          await _travel.putCache(
+            key(i, j),
+            provider.name,
+            e.minutes,
+            meters: e.meters?.round(),
+            now: now,
+          );
           report.fetched++;
         }
       } on TravelProviderException catch (e) {

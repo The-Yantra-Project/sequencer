@@ -38,7 +38,10 @@ class TravelBlock {
 
   @override
   bool operator ==(Object other) =>
-      other is TravelBlock && other.key == key && other.chunk == chunk && other.minutes == minutes;
+      other is TravelBlock &&
+      other.key == key &&
+      other.chunk == chunk &&
+      other.minutes == minutes;
 
   @override
   int get hashCode => Object.hash(key, chunk, minutes);
@@ -74,7 +77,9 @@ List<TravelBlock> planTravel(
       for (var s = c.start; s < c.end; s++) {
         owned[s] = true;
       }
-      segments.add(_Segment(item.id, c.start, c.end, item.task.place, item.task.mode));
+      segments.add(
+        _Segment(item.id, c.start, c.end, item.task.place, item.task.mode),
+      );
     }
   }
   final w = proposal.world;
@@ -106,34 +111,41 @@ List<TravelBlock> planTravel(
       final slots = times.slots(homePlace, b.place, b.mode);
       if (slots == 0) continue;
       final dayStart = day * slotsPerDay + (rules?.dayStartSlot(day) ?? 0);
-      blocks.add(TravelBlock(
-        fromId: homeId,
-        toId: b.id,
-        chunk: Chunk(b.start - slots, slots),
-        minutes: times.effectiveMinutes(homePlace, b.place, b.mode),
-        mode: b.mode,
-        source: times.sourceOf(homePlace, b.place, b.mode),
-        infeasible: b.start - slots < dayStart,
-      ));
+      blocks.add(
+        TravelBlock(
+          fromId: homeId,
+          toId: b.id,
+          chunk: Chunk(b.start - slots, slots),
+          minutes: times.effectiveMinutes(homePlace, b.place, b.mode),
+          mode: b.mode,
+          source: times.sourceOf(homePlace, b.place, b.mode),
+          infeasible: b.start - slots < dayStart,
+        ),
+      );
     }
   }
   for (var i = 0; i + 1 < segments.length; i++) {
     final a = segments[i];
     final b = segments[i + 1];
-    if (a.start ~/ slotsPerDay != b.start ~/ slotsPerDay || a.place == b.place) continue;
+    if (a.start ~/ slotsPerDay != b.start ~/ slotsPerDay ||
+        a.place == b.place) {
+      continue;
+    }
     final minutes = times.effectiveMinutes(a.place, b.place, b.mode);
     final slots = times.slots(a.place, b.place, b.mode);
     if (slots == 0) continue;
     final gap = b.start - a.end;
-    blocks.add(TravelBlock(
-      fromId: a.id,
-      toId: b.id,
-      chunk: Chunk(b.start - slots, slots),
-      minutes: minutes,
-      mode: b.mode,
-      source: times.sourceOf(a.place, b.place, b.mode),
-      infeasible: gap < slots,
-    ));
+    blocks.add(
+      TravelBlock(
+        fromId: a.id,
+        toId: b.id,
+        chunk: Chunk(b.start - slots, slots),
+        minutes: minutes,
+        mode: b.mode,
+        source: times.sourceOf(a.place, b.place, b.mode),
+        infeasible: gap < slots,
+      ),
+    );
   }
   return blocks;
 }
@@ -151,8 +163,17 @@ class TravelDiff {
 ///
 /// A block that moved or changed length is reported as removed and added.
 TravelDiff diffTravel(List<TravelBlock> before, List<TravelBlock> after) {
-  final added = [for (final b in after) if (!before.contains(b)) b];
-  final removed = [for (final b in before) if (!after.contains(b)) b];
-  final unchanged = [for (final b in after) if (before.contains(b)) b];
+  final added = [
+    for (final b in after)
+      if (!before.contains(b)) b,
+  ];
+  final removed = [
+    for (final b in before)
+      if (!after.contains(b)) b,
+  ];
+  final unchanged = [
+    for (final b in after)
+      if (before.contains(b)) b,
+  ];
   return TravelDiff(added, removed, unchanged);
 }

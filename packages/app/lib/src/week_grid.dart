@@ -21,8 +21,10 @@ class WeekGrid {
   DateTime get endUtc => slotStart(nSlots);
 
   /// The UTC instant a slot begins. Slot [nSlots] is the end of the week.
-  DateTime slotStart(int slot) =>
-      zone.toUtc(start.addDays(slot ~/ slotsPerDay), (slot % slotsPerDay) * slotMin);
+  DateTime slotStart(int slot) => zone.toUtc(
+    start.addDays(slot ~/ slotsPerDay),
+    (slot % slotsPerDay) * slotMin,
+  );
 
   /// The slot containing [instant]. It can lie outside 0 to 335.
   int slotOf(DateTime instant) {

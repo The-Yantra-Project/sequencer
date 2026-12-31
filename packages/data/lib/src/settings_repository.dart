@@ -17,26 +17,38 @@ class SettingsRepository {
   /// The stored settings, or the defaults when nothing has been saved. Bad
   /// values come back as warnings and are replaced by defaults.
   Future<SettingsResult> load() async {
-    final row = await (_db.select(_db.appSettings)..where((s) => s.id.equals(1))).getSingleOrNull();
-    return row == null ? SettingsResult(Settings.defaults(), const []) : parseSettings(row.toml);
+    final row = await (_db.select(
+      _db.appSettings,
+    )..where((s) => s.id.equals(1))).getSingleOrNull();
+    return row == null
+        ? SettingsResult(Settings.defaults(), const [])
+        : parseSettings(row.toml);
   }
 
   /// The stored TOML text, for export. Null before the first save.
-  Future<String?> exportToml() async =>
-      (await (_db.select(_db.appSettings)..where((s) => s.id.equals(1))).getSingleOrNull())?.toml;
+  Future<String?> exportToml() async => (await (_db.select(
+    _db.appSettings,
+  )..where((s) => s.id.equals(1))).getSingleOrNull())?.toml;
 
   /// Saves [settings] and makes the places table match their places: new
   /// places are added, listed ones updated, and ones no longer listed removed.
-  Future<void> save(Settings settings, {required DateTime now}) => _db.transaction(() async {
-        await _db.into(_db.appSettings).insertOnConflictUpdate(AppSettingsCompanion.insert(
-              id: const Value(1),
-              toml: settingsToToml(settings),
-              version: settingsVersion,
-              updatedAt: now.toUtc(),
-            ));
+  Future<void> save(Settings settings, {required DateTime now}) =>
+      _db.transaction(() async {
+        await _db
+            .into(_db.appSettings)
+            .insertOnConflictUpdate(
+              AppSettingsCompanion.insert(
+                id: const Value(1),
+                toml: settingsToToml(settings),
+                version: settingsVersion,
+                updatedAt: now.toUtc(),
+              ),
+            );
         final listed = {for (final p in settings.places) p.name};
         for (final existing in await _places.all()) {
-          if (!listed.contains(existing.name)) await _places.delete(existing.name);
+          if (!listed.contains(existing.name)) {
+            await _places.delete(existing.name);
+          }
         }
         for (final p in settings.places) {
           final old = await _places.byName(p.name);

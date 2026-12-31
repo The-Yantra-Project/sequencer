@@ -47,7 +47,11 @@ TaskMapping toTask(TodoTask line, MappingConfig config) {
   if (line.done) return const TaskMapping(null, ['already done']);
   final minutes = line.durationMinutes;
   if (minutes == null) {
-    return TaskMapping(null, [line.tag('dur') == null ? 'no dur: tag, so the time needed is unknown' : 'dur: is not a valid duration']);
+    return TaskMapping(null, [
+      line.tag('dur') == null
+          ? 'no dur: tag, so the time needed is unknown'
+          : 'dur: is not a valid duration',
+    ]);
   }
 
   var kind = config.defaultKind;
@@ -79,7 +83,9 @@ TaskMapping toTask(TodoTask line, MappingConfig config) {
   }
 
   final due = line.due;
-  final dueDay = due == null ? nDays - 1 : due.daysSince(config.weekStart).clamp(0, nDays - 1);
+  final dueDay = due == null
+      ? nDays - 1
+      : due.daysSince(config.weekStart).clamp(0, nDays - 1);
   final w = line.window;
   final priority = switch (line.priority) {
     'A' => 0,
@@ -93,7 +99,9 @@ TaskMapping toTask(TodoTask line, MappingConfig config) {
       slots: ((minutes + workMin - 1) ~/ workMin).clamp(1, 1000),
       priority: priority,
       dueDay: dueDay,
-      window: w == null ? null : (w.$1 ~/ slotMin, (w.$2 + slotMin - 1) ~/ slotMin),
+      window: w == null
+          ? null
+          : (w.$1 ~/ slotMin, (w.$2 + slotMin - 1) ~/ slotMin),
       place: place,
       mode: line.mode ?? config.defaultMode,
       contexts: [for (final c in line.contexts) c.toLowerCase()],

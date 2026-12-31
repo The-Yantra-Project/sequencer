@@ -75,8 +75,10 @@ class SlotsPage extends StatelessWidget {
                 children: [
                   Text(
                     'Time Slots',
-                    style: displayFont(size: 16, weight: FontWeight.w700)
-                        .copyWith(color: scheme.onSurface),
+                    style: displayFont(
+                      size: 16,
+                      weight: FontWeight.w700,
+                    ).copyWith(color: scheme.onSurface),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -136,20 +138,17 @@ class SlotsPage extends StatelessWidget {
                       'WEEKLY SLOT MAP',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: mono(context, size: 10, weight: FontWeight.w500)
-                          .copyWith(
-                            letterSpacing: 0.5,
-                            color: slate400,
-                          ),
+                      style: mono(
+                        context,
+                        size: 10,
+                        weight: FontWeight.w500,
+                      ).copyWith(letterSpacing: 0.5, color: slate400),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     '00:00 – 24:00',
-                    style: mono(
-                      context,
-                      size: 10,
-                    ).copyWith(color: slate400),
+                    style: mono(context, size: 10).copyWith(color: slate400),
                   ),
                 ],
               ),
@@ -195,12 +194,14 @@ class SlotsPage extends StatelessWidget {
                 };
                 final strength = switch (slot.rule) {
                   SlotRule.free => null,
-                  SlotRule.blocked => slot.severity == Severity.hard
-                      ? 'Never broken'
-                      : 'Soft rule',
-                  SlotRule.context => slot.severity == Severity.hard
-                      ? 'Never broken'
-                      : 'Soft rule',
+                  SlotRule.blocked =>
+                    slot.severity == Severity.hard
+                        ? 'Never broken'
+                        : 'Soft rule',
+                  SlotRule.context =>
+                    slot.severity == Severity.hard
+                        ? 'Never broken'
+                        : 'Soft rule',
                 };
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -208,9 +209,7 @@ class SlotsPage extends StatelessWidget {
                     color: dark ? obsidian900 : Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(
-                        color: dark ? obsidian800 : paper200,
-                      ),
+                      side: BorderSide(color: dark ? obsidian800 : paper200),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
@@ -267,8 +266,8 @@ class SlotsPage extends StatelessWidget {
                                             strength,
                                             style: mono(context, size: 9.5)
                                                 .copyWith(
-                                                  color: strength ==
-                                                          'Never broken'
+                                                  color:
+                                                      strength == 'Never broken'
                                                       ? (dark
                                                             ? slate200
                                                             : slate700)
@@ -284,8 +283,10 @@ class SlotsPage extends StatelessWidget {
                                   const SizedBox(height: 4),
                                   Text(
                                     describeSlot(slot),
-                                    style: mono(context, size: 11)
-                                        .copyWith(color: scheme.onSurfaceVariant),
+                                    style: mono(
+                                      context,
+                                      size: 11,
+                                    ).copyWith(color: scheme.onSurfaceVariant),
                                   ),
                                 ],
                               ),
@@ -294,7 +295,8 @@ class SlotsPage extends StatelessWidget {
                             Tooltip(
                               message: 'Delete ${slot.name}',
                               child: IconButton(
-                                onPressed: () => save([...s.slots]..removeAt(i)),
+                                onPressed: () =>
+                                    save([...s.slots]..removeAt(i)),
                                 icon: const Icon(Icons.close, size: 16),
                                 color: slate400,
                                 padding: const EdgeInsets.all(8),

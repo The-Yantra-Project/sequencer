@@ -24,10 +24,9 @@ class WeekPage extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
     return LayoutBuilder(
-      builder: (context, box) =>
-          box.maxWidth >= 840
-              ? _DesktopWeek(week: week)
-              : PhoneWeek(week: week),
+      builder: (context, box) => box.maxWidth >= 840
+          ? _DesktopWeek(week: week)
+          : PhoneWeek(week: week),
     );
   }
 }
@@ -56,9 +55,7 @@ class _CalendarBanner extends StatelessWidget {
           color: dark ? amber950.withValues(alpha: 0.6) : amber50,
           borderRadius: BorderRadius.circular(99),
           border: Border.all(
-            color: dark
-                ? amber800.withValues(alpha: 0.7)
-                : amber200,
+            color: dark ? amber800.withValues(alpha: 0.7) : amber200,
           ),
         ),
         child: Row(
@@ -229,7 +226,9 @@ class PhoneWeek extends StatelessWidget {
                     child: const SizedBox(
                       width: 42,
                       height: 40,
-                      child: Center(child: Text('📅', style: TextStyle(fontSize: 14))),
+                      child: Center(
+                        child: Text('📅', style: TextStyle(fontSize: 14)),
+                      ),
                     ),
                   ),
                 ),
@@ -251,8 +250,10 @@ class PhoneWeek extends StatelessWidget {
                   monthLabel(DateTime(focus.year, focus.month, focus.day)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: displayFont(size: 14, weight: FontWeight.w700)
-                      .copyWith(color: dark ? slate100 : slate900),
+                  style: displayFont(
+                    size: 14,
+                    weight: FontWeight.w700,
+                  ).copyWith(color: dark ? slate100 : slate900),
                 ),
               ),
               const SizedBox(width: 8),
@@ -385,8 +386,10 @@ class _DesktopWeek extends StatelessWidget {
                             schedulable == 1
                                 ? 'Schedule 1 task'
                                 : 'Schedule $schedulable tasks',
-                            style: displayFont(size: 12, weight: FontWeight.w700)
-                                .copyWith(color: Colors.white),
+                            style: displayFont(
+                              size: 12,
+                              weight: FontWeight.w700,
+                            ).copyWith(color: Colors.white),
                           ),
                         ],
                       ),
@@ -452,7 +455,10 @@ class _DesktopWeek extends StatelessWidget {
                                       horizontal: 8,
                                       vertical: 3,
                                     ),
-                                    child: Text('‹', style: TextStyle(fontSize: 14)),
+                                    child: Text(
+                                      '‹',
+                                      style: TextStyle(fontSize: 14),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -466,7 +472,10 @@ class _DesktopWeek extends StatelessWidget {
                                       horizontal: 8,
                                       vertical: 3,
                                     ),
-                                    child: Text('›', style: TextStyle(fontSize: 14)),
+                                    child: Text(
+                                      '›',
+                                      style: TextStyle(fontSize: 14),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -635,9 +644,10 @@ class WeekGridView extends StatelessWidget {
                             right: 8,
                             child: Text(
                               '${(from + i).toString().padLeft(2, '0')}:00',
-                              style: mono(context, size: 10).copyWith(
-                                color: slate400,
-                              ),
+                              style: mono(
+                                context,
+                                size: 10,
+                              ).copyWith(color: slate400),
                             ),
                           ),
                       ],
@@ -653,8 +663,9 @@ class WeekGridView extends StatelessWidget {
                             right: 0,
                             child: Container(
                               height: 1,
-                              color: (dark ? obsidian800 : paper200)
-                                  .withValues(alpha: 0.55),
+                              color: (dark ? obsidian800 : paper200).withValues(
+                                alpha: 0.55,
+                              ),
                             ),
                           ),
                         Row(
@@ -666,9 +677,7 @@ class WeekGridView extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     color: isToday(days[d])
                                         ? (dark
-                                              ? spruce900.withValues(
-                                                  alpha: 0.1,
-                                                )
+                                              ? spruce900.withValues(alpha: 0.1)
                                               : spruce50.withValues(
                                                   alpha: 0.25,
                                                 ))
@@ -829,9 +838,10 @@ class _BlockTile extends StatelessWidget {
                     sub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: mono(context, size: 9).copyWith(
-                      color: fg.withValues(alpha: 0.75),
-                    ),
+                    style: mono(
+                      context,
+                      size: 9,
+                    ).copyWith(color: fg.withValues(alpha: 0.75)),
                   ),
                 ),
             ],

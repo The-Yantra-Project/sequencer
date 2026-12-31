@@ -40,14 +40,10 @@ Color blockText(ColorScheme s, BlockKind k) {
 Color _borderColor(ColorScheme s, BlockKind k) {
   final d = _dark(s);
   return switch (k) {
-    BlockKind.task =>
-      d ? const Color(0x9909443A) : const Color(0xB3A9DFCF),
-    BlockKind.event =>
-      d ? const Color(0xFF2A3734) : const Color(0x99D6D2C6),
-    BlockKind.travel =>
-      d ? const Color(0x99B45309) : const Color(0xCCFCD34D),
-    BlockKind.missed =>
-      d ? const Color(0x997F1D1D) : const Color(0xCCFECACA),
+    BlockKind.task => d ? const Color(0x9909443A) : const Color(0xB3A9DFCF),
+    BlockKind.event => d ? const Color(0xFF2A3734) : const Color(0x99D6D2C6),
+    BlockKind.travel => d ? const Color(0x99B45309) : const Color(0xCCFCD34D),
+    BlockKind.missed => d ? const Color(0x997F1D1D) : const Color(0xCCFECACA),
     BlockKind.done => d ? const Color(0xFF1E2926) : const Color(0xFFE8E5DC),
   };
 }
@@ -131,7 +127,11 @@ class _BlockPainter extends CustomPainter {
           ..color = const Color(0xFFFDE68A)
           ..strokeWidth = 3;
         for (var y = -4.0; y < size.height + 8; y += 8.5) {
-          canvas.drawLine(const Offset(0, 0) + Offset(0, y), Offset(w, y - 4), alt);
+          canvas.drawLine(
+            const Offset(0, 0) + Offset(0, y),
+            Offset(w, y - 4),
+            alt,
+          );
         }
       case BlockKind.missed:
         for (var y = 0.0; y < size.height; y += 8) {

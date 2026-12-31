@@ -94,69 +94,67 @@ ThemeData sequencerTheme(Brightness b) {
     outlineVariant: dark ? obsidian800 : paper200,
   );
   final display = 'Plus Jakarta Sans';
-  final textTheme = ThemeData(
-    brightness: b,
-    useMaterial3: true,
-    fontFamily: 'Inter',
-  ).textTheme
-      .apply(bodyColor: s.onSurface, displayColor: s.onSurface)
-      .copyWith(
-        headlineLarge: TextStyle(
-          fontFamily: display,
-          fontWeight: FontWeight.w800,
-          fontSize: 24,
-          letterSpacing: -0.5,
-          color: s.onSurface,
-        ),
-        headlineMedium: TextStyle(
-          fontFamily: display,
-          fontWeight: FontWeight.w800,
-          fontSize: 20,
-          letterSpacing: -0.4,
-          color: s.onSurface,
-        ),
-        headlineSmall: TextStyle(
-          fontFamily: display,
-          fontWeight: FontWeight.w800,
-          fontSize: 18,
-          letterSpacing: -0.3,
-          color: s.onSurface,
-        ),
-        titleLarge: TextStyle(
-          fontFamily: display,
-          fontWeight: FontWeight.w800,
-          fontSize: 20,
-          letterSpacing: -0.3,
-          color: s.onSurface,
-        ),
-        titleMedium: TextStyle(
-          fontFamily: display,
-          fontWeight: FontWeight.w700,
-          fontSize: 16,
-          color: s.onSurface,
-        ),
-        titleSmall: TextStyle(
-          fontFamily: display,
-          fontWeight: FontWeight.w700,
-          fontSize: 14,
-          color: s.onSurface,
-        ),
-        labelLarge: const TextStyle(
-          fontFamily: 'Inter',
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-        ),
-        labelMedium: const TextStyle(
-          fontFamily: 'Inter',
-          fontWeight: FontWeight.w600,
-          fontSize: 12,
-        ),
-        labelSmall: const TextStyle(
-          fontFamily: 'Inter',
-          fontWeight: FontWeight.w500,
-          fontSize: 11,
-        ),
-      );
+  final textTheme =
+      ThemeData(brightness: b, useMaterial3: true, fontFamily: 'Inter')
+          .textTheme
+          .apply(bodyColor: s.onSurface, displayColor: s.onSurface)
+          .copyWith(
+            headlineLarge: TextStyle(
+              fontFamily: display,
+              fontWeight: FontWeight.w800,
+              fontSize: 24,
+              letterSpacing: -0.5,
+              color: s.onSurface,
+            ),
+            headlineMedium: TextStyle(
+              fontFamily: display,
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              letterSpacing: -0.4,
+              color: s.onSurface,
+            ),
+            headlineSmall: TextStyle(
+              fontFamily: display,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              letterSpacing: -0.3,
+              color: s.onSurface,
+            ),
+            titleLarge: TextStyle(
+              fontFamily: display,
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              letterSpacing: -0.3,
+              color: s.onSurface,
+            ),
+            titleMedium: TextStyle(
+              fontFamily: display,
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
+              color: s.onSurface,
+            ),
+            titleSmall: TextStyle(
+              fontFamily: display,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: s.onSurface,
+            ),
+            labelLarge: const TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+            labelMedium: const TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+            labelSmall: const TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w500,
+              fontSize: 11,
+            ),
+          );
   final cardBorder = dark ? obsidian800 : paper200;
   final fieldBorder = dark ? obsidian700 : paper300;
   return ThemeData(
@@ -311,8 +309,9 @@ ThemeData sequencerTheme(Brightness b) {
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            states.contains(WidgetState.selected) ? spruce600 : Colors.transparent,
+        (states) => states.contains(WidgetState.selected)
+            ? spruce600
+            : Colors.transparent,
       ),
       checkColor: const WidgetStatePropertyAll(Colors.white),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
@@ -407,12 +406,14 @@ TextStyle mono(BuildContext context, {double size = 12, FontWeight? weight}) =>
       fontWeight: weight ?? FontWeight.w500,
     );
 
-TextStyle displayFont({double size = 14, FontWeight weight = FontWeight.w700}) =>
-    TextStyle(
-      fontFamily: 'Plus Jakarta Sans',
-      fontSize: size,
-      fontWeight: weight,
-    );
+TextStyle displayFont({
+  double size = 14,
+  FontWeight weight = FontWeight.w700,
+}) => TextStyle(
+  fontFamily: 'Plus Jakarta Sans',
+  fontSize: size,
+  fontWeight: weight,
+);
 
 /// A small uppercase group label, as above a settings card.
 class SectionLabel extends StatelessWidget {

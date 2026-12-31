@@ -21,8 +21,13 @@ class DeviceZone implements ZoneClock {
   const DeviceZone();
 
   @override
-  DateTime toUtc(LocalDate date, int minuteOfDay) =>
-      DateTime(date.year, date.month, date.day, minuteOfDay ~/ 60, minuteOfDay % 60).toUtc();
+  DateTime toUtc(LocalDate date, int minuteOfDay) => DateTime(
+    date.year,
+    date.month,
+    date.day,
+    minuteOfDay ~/ 60,
+    minuteOfDay % 60,
+  ).toUtc();
 
   @override
   (LocalDate, int) fromUtc(DateTime instant) {
@@ -38,8 +43,13 @@ class FixedOffsetZone implements ZoneClock {
   final Duration offset;
 
   @override
-  DateTime toUtc(LocalDate date, int minuteOfDay) =>
-      DateTime.utc(date.year, date.month, date.day, minuteOfDay ~/ 60, minuteOfDay % 60).subtract(offset);
+  DateTime toUtc(LocalDate date, int minuteOfDay) => DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+    minuteOfDay ~/ 60,
+    minuteOfDay % 60,
+  ).subtract(offset);
 
   @override
   (LocalDate, int) fromUtc(DateTime instant) {

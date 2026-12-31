@@ -176,8 +176,9 @@ void main() {
         '${provider.name}: the failure is explained, scheduling goes on with estimates, and the plan can be applied',
         () async {
           await start(provider: provider);
-          if (provider == TravelProvider.google)
+          if (provider == TravelProvider.google) {
             await c.saveGoogleKey('AIzaSECRETKEY');
+          }
           await c.addTask('(A) Report @work dur:2h');
           await c.addTask('Gym loc:home dur:1h');
           final started = DateTime.now();

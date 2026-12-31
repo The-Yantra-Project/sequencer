@@ -41,7 +41,10 @@ class LocalDate implements Comparable<LocalDate> {
 
   @override
   bool operator ==(Object other) =>
-      other is LocalDate && other.year == year && other.month == month && other.day == day;
+      other is LocalDate &&
+      other.year == year &&
+      other.month == month &&
+      other.day == day;
 
   @override
   int get hashCode => Object.hash(year, month, day);
@@ -133,12 +136,18 @@ int? _quotedValueStart(String line, int i) {
 }
 
 Token _classify(String w) {
-  if (w.length > 1 && w.startsWith('+')) return Token(w, TokenKind.project, key: w.substring(1));
-  if (w.length > 1 && w.startsWith('@')) return Token(w, TokenKind.context, key: w.substring(1));
+  if (w.length > 1 && w.startsWith('+')) {
+    return Token(w, TokenKind.project, key: w.substring(1));
+  }
+  if (w.length > 1 && w.startsWith('@')) {
+    return Token(w, TokenKind.context, key: w.substring(1));
+  }
   final m = _tag.firstMatch(w);
   if (m != null && !m[2]!.startsWith('//')) {
     var v = m[2]!;
-    if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) v = v.substring(1, v.length - 1);
+    if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) {
+      v = v.substring(1, v.length - 1);
+    }
     return Token(w, TokenKind.tag, key: m[1], value: v);
   }
   final q = _quotedTag(w);
@@ -147,7 +156,10 @@ Token _classify(String w) {
 }
 
 Token? _quotedTag(String w) {
-  final m = RegExp(r'^([A-Za-z][A-Za-z0-9_-]*):"(.*)"$', dotAll: true).firstMatch(w);
+  final m = RegExp(
+    r'^([A-Za-z][A-Za-z0-9_-]*):"(.*)"$',
+    dotAll: true,
+  ).firstMatch(w);
   if (m == null) return null;
   return Token(w, TokenKind.tag, key: m[1], value: m[2]);
 }
@@ -168,7 +180,12 @@ int? parseDuration(String s) {
   if (m == null) return null;
   final a = int.parse(m[1]!) * 60 + int.parse(m[2]!);
   final b = int.parse(m[3]!) * 60 + int.parse(m[4]!);
-  final valid = int.parse(m[2]!) < 60 && int.parse(m[4]!) < 60 && a < 24 * 60 && b <= 24 * 60 && a < b;
+  final valid =
+      int.parse(m[2]!) < 60 &&
+      int.parse(m[4]!) < 60 &&
+      a < 24 * 60 &&
+      b <= 24 * 60 &&
+      a < b;
   return valid ? (a, b) : null;
 }
 
@@ -230,9 +247,9 @@ class TodoTask {
 
   /// Parses a whole file, skipping blank lines.
   static List<TodoTask> parseFile(String source) => [
-        for (final line in source.split('\n'))
-          if (line.trim().isNotEmpty) TodoTask.parse(line),
-      ];
+    for (final line in source.split('\n'))
+      if (line.trim().isNotEmpty) TodoTask.parse(line),
+  ];
 
   final bool done;
   final LocalDate? completed;
@@ -259,8 +276,14 @@ class TodoTask {
   /// The free text: everything that is not a project, context or tag.
   String get text => tokens.where((t) => t.kind == TokenKind.text).join(' ');
 
-  List<String> get projects => [for (final t in tokens) if (t.kind == TokenKind.project) t.key!];
-  List<String> get contexts => [for (final t in tokens) if (t.kind == TokenKind.context) t.key!];
+  List<String> get projects => [
+    for (final t in tokens)
+      if (t.kind == TokenKind.project) t.key!,
+  ];
+  List<String> get contexts => [
+    for (final t in tokens)
+      if (t.kind == TokenKind.context) t.key!,
+  ];
 
   /// The value of the first tag named [key], or null.
   String? tag(String key) {
@@ -270,9 +293,12 @@ class TodoTask {
     return null;
   }
 
-  int? get durationMinutes => tag('dur') == null ? null : parseDuration(tag('dur')!);
-  LocalDate? get due => tag('due') == null ? null : LocalDate.tryParse(tag('due')!);
-  (int, int)? get window => tag('win') == null ? null : parseWindow(tag('win')!);
+  int? get durationMinutes =>
+      tag('dur') == null ? null : parseDuration(tag('dur')!);
+  LocalDate? get due =>
+      tag('due') == null ? null : LocalDate.tryParse(tag('due')!);
+  (int, int)? get window =>
+      tag('win') == null ? null : parseWindow(tag('win')!);
   String? get place => tag('loc');
   int? get mode {
     final i = travelModes.indexOf(tag('by') ?? '');
@@ -280,10 +306,10 @@ class TodoTask {
   }
 
   bool? get split => switch (tag('split')) {
-        'yes' || 'true' => true,
-        'no' || 'false' => false,
-        _ => null,
-      };
+    'yes' || 'true' => true,
+    'no' || 'false' => false,
+    _ => null,
+  };
   bool get owned => tag('own') == 'seq';
   String? get id => tag('id');
 
@@ -292,14 +318,19 @@ class TodoTask {
     final out = <ParseWarning>[];
     final seen = <String>{};
     for (final t in tokens) {
-      if (t.kind == TokenKind.text && t.text.startsWith('"') && !t.text.endsWith('"') && t.text.length > 1) {
+      if (t.kind == TokenKind.text &&
+          t.text.startsWith('"') &&
+          !t.text.endsWith('"') &&
+          t.text.length > 1) {
         out.add(ParseWarning(t.text, 'unterminated quote'));
       }
       if (t.kind != TokenKind.tag) continue;
       final key = t.key!;
       final first = seen.add(key);
       if (!first && _known.contains(key)) {
-        out.add(ParseWarning(t.text, 'duplicate $key: tag, the first one is used'));
+        out.add(
+          ParseWarning(t.text, 'duplicate $key: tag, the first one is used'),
+        );
         continue;
       }
       final v = t.value!;
@@ -308,13 +339,29 @@ class TodoTask {
         continue;
       }
       final bad = switch (key) {
-        'dur' => parseDuration(v) == null ? 'expected a duration such as 90m, 2h or 1h30m' : null,
-        'due' => LocalDate.tryParse(v) == null ? 'expected a real date as YYYY-MM-DD' : null,
-        'win' => parseWindow(v) == null ? 'expected HH:MM-HH:MM with the end after the start' : null,
-        'by' => travelModes.contains(v) ? null : 'expected one of ${travelModes.join(', ')}',
-        'split' => const {'yes', 'no', 'true', 'false'}.contains(v) ? null : 'expected yes or no',
+        'dur' =>
+          parseDuration(v) == null
+              ? 'expected a duration such as 90m, 2h or 1h30m'
+              : null,
+        'due' =>
+          LocalDate.tryParse(v) == null
+              ? 'expected a real date as YYYY-MM-DD'
+              : null,
+        'win' =>
+          parseWindow(v) == null
+              ? 'expected HH:MM-HH:MM with the end after the start'
+              : null,
+        'by' =>
+          travelModes.contains(v)
+              ? null
+              : 'expected one of ${travelModes.join(', ')}',
+        'split' =>
+          const {'yes', 'no', 'true', 'false'}.contains(v)
+              ? null
+              : 'expected yes or no',
         'own' => v == 'seq' ? null : 'expected own:seq',
-        'loc' => v.trim().isEmpty ? 'expected a place name or an address' : null,
+        'loc' =>
+          v.trim().isEmpty ? 'expected a place name or an address' : null,
         _ => null,
       };
       if (bad != null) out.add(ParseWarning(t.text, bad));
@@ -338,8 +385,12 @@ class TodoTask {
   }
 
   /// Removes every tag named [key].
-  TodoTask withoutTag(String key) =>
-      _copy(tokens: [for (final t in tokens) if (!(t.kind == TokenKind.tag && t.key == key)) t]);
+  TodoTask withoutTag(String key) => _copy(
+    tokens: [
+      for (final t in tokens)
+        if (!(t.kind == TokenKind.tag && t.key == key)) t,
+    ],
+  );
 
   /// Sets the priority letter, or clears it with null. A value that is not a
   /// single capital letter is ignored.
@@ -358,8 +409,14 @@ class TodoTask {
   /// Reverses [complete], restoring the priority from `pri:` when present.
   TodoTask reopen() {
     final p = tag('pri');
-    final base = p != null && RegExp(r'^[A-Z]$').hasMatch(p) ? withoutTag('pri') : this;
-    return base._copy(done: false, clearCompleted: true, priority: p != null && RegExp(r'^[A-Z]$').hasMatch(p) ? p : priority);
+    final base = p != null && RegExp(r'^[A-Z]$').hasMatch(p)
+        ? withoutTag('pri')
+        : this;
+    return base._copy(
+      done: false,
+      clearCompleted: true,
+      priority: p != null && RegExp(r'^[A-Z]$').hasMatch(p) ? p : priority,
+    );
   }
 
   TodoTask _copy({
@@ -369,17 +426,25 @@ class TodoTask {
     List<Token>? tokens,
     bool clearPriority = false,
     bool clearCompleted = false,
-  }) =>
-      TodoTask._(
-        done: done ?? this.done,
-        completed: clearCompleted ? null : (completed ?? this.completed),
-        priority: clearPriority ? null : (priority ?? this.priority),
-        created: created,
-        tokens: tokens ?? this.tokens,
-      );
+  }) => TodoTask._(
+    done: done ?? this.done,
+    completed: clearCompleted ? null : (completed ?? this.completed),
+    priority: clearPriority ? null : (priority ?? this.priority),
+    created: created,
+    tokens: tokens ?? this.tokens,
+  );
 }
 
-const Set<String> _known = {'dur', 'due', 'win', 'by', 'split', 'own', 'loc', 'id'};
+const Set<String> _known = {
+  'dur',
+  'due',
+  'win',
+  'by',
+  'split',
+  'own',
+  'loc',
+  'id',
+};
 
 String _quote(String v) {
   final clean = v.replaceAll('"', "'");

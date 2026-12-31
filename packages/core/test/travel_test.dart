@@ -11,11 +11,13 @@ const drive = 0, transit = 1;
 void main() {
   group('TravelTimes', () {
     test('rounds minutes up to whole slots', () {
-      final t = TravelTimes(minutes: {
-        const TravelKey(office, gym, transit): 25,
-        const TravelKey(office, other, transit): 31,
-        const TravelKey(home, other, drive): 60,
-      });
+      final t = TravelTimes(
+        minutes: {
+          const TravelKey(office, gym, transit): 25,
+          const TravelKey(office, other, transit): 31,
+          const TravelKey(home, other, drive): 60,
+        },
+      );
       expect(t.slots(office, gym, transit), 1);
       expect(t.slots(office, other, transit), 2);
       expect(t.slots(home, other, drive), 2);
@@ -26,7 +28,9 @@ void main() {
       const t = TravelTimes();
       expect(t.slots(home, office, transit), 1);
       expect(t.sourceOf(home, office, transit), TravelSource.estimate);
-      final p = TravelTimes(minutes: {const TravelKey(home, office, transit): 20});
+      final p = TravelTimes(
+        minutes: {const TravelKey(home, office, transit): 20},
+      );
       expect(p.sourceOf(home, office, transit), TravelSource.provider);
     });
 
@@ -37,7 +41,10 @@ void main() {
       expect(t.pending([home, office, other], [drive]), [key]);
       expect(t.slots(home, other, drive), 7);
 
-      final fixed = t.withRule(key, const TravelRule(TravelPolicy.fixed, fixedMinutes: 120));
+      final fixed = t.withRule(
+        key,
+        const TravelRule(TravelPolicy.fixed, fixedMinutes: 120),
+      );
       expect(fixed.needsDecision(home, other, drive), isFalse);
       expect(fixed.slots(home, other, drive), 4);
       expect(fixed.sourceOf(home, other, drive), TravelSource.fixed);
@@ -53,15 +60,24 @@ void main() {
   group('candidate slots use the real travel time', () {
     test('a longer trip removes slots the estimate would allow', () {
       final world = World()..occupy(20, 2, meeting, office);
-      const task = Task(kind: 2, slots: 2, priority: 0, dueDay: 0, place: gym, mode: transit);
+      const task = Task(
+        kind: 2,
+        slots: 2,
+        priority: 0,
+        dueDay: 0,
+        place: gym,
+        mode: transit,
+      );
       final estimate = candidateStarts(task, world);
       final slow = candidateStarts(
         task,
         world,
-        times: TravelTimes(minutes: {
-          const TravelKey(office, gym, transit): 90,
-          const TravelKey(gym, office, 0): 90,
-        }),
+        times: TravelTimes(
+          minutes: {
+            const TravelKey(office, gym, transit): 90,
+            const TravelKey(gym, office, 0): 90,
+          },
+        ),
       );
       expect(estimate, contains(23));
       expect(slow, isNot(contains(23)));
@@ -72,15 +88,31 @@ void main() {
   });
 
   group('planTravel', () {
-    Proposal plan(List<Item> items, World fixed, TravelTimes t) =>
-        schedule(items: items, fixed: fixed, chooser: const EarliestFitChooser(), options: Options(travel: t));
+    Proposal plan(List<Item> items, World fixed, TravelTimes t) => schedule(
+      items: items,
+      fixed: fixed,
+      chooser: const EarliestFitChooser(),
+      options: Options(travel: t),
+    );
 
     test('adds a block ending when the next item starts', () {
       final fixed = World()..occupy(14, 8, meeting, office);
       final items = [
-        const Item(id: 'gym', task: Task(kind: 2, slots: 2, priority: 0, dueDay: 0, place: gym, mode: transit)),
+        const Item(
+          id: 'gym',
+          task: Task(
+            kind: 2,
+            slots: 2,
+            priority: 0,
+            dueDay: 0,
+            place: gym,
+            mode: transit,
+          ),
+        ),
       ];
-      final t = TravelTimes(minutes: {const TravelKey(office, gym, transit): 45});
+      final t = TravelTimes(
+        minutes: {const TravelKey(office, gym, transit): 45},
+      );
       final p = plan(items, fixed, t);
       final blocks = planTravel(p, t);
       final gymStart = p.items.single.placed.single.start;
@@ -94,8 +126,14 @@ void main() {
 
     test('no block between items at the same place', () {
       final items = [
-        const Item(id: 'a', task: Task(kind: 1, slots: 2, priority: 0, dueDay: 0, place: office)),
-        const Item(id: 'b', task: Task(kind: 1, slots: 2, priority: 1, dueDay: 0, place: office)),
+        const Item(
+          id: 'a',
+          task: Task(kind: 1, slots: 2, priority: 0, dueDay: 0, place: office),
+        ),
+        const Item(
+          id: 'b',
+          task: Task(kind: 1, slots: 2, priority: 1, dueDay: 0, place: office),
+        ),
       ];
       final p = plan(items, World(), const TravelTimes());
       expect(planTravel(p, const TravelTimes()), isEmpty);
@@ -103,10 +141,23 @@ void main() {
 
     test('a rule of none reserves nothing and adds no block', () {
       const key = TravelKey(office, gym, transit);
-      final t = TravelTimes(minutes: {key: 200}, rules: {key: const TravelRule(TravelPolicy.none)});
+      final t = TravelTimes(
+        minutes: {key: 200},
+        rules: {key: const TravelRule(TravelPolicy.none)},
+      );
       final fixed = World()..occupy(14, 8, meeting, office);
       final items = [
-        const Item(id: 'gym', task: Task(kind: 2, slots: 2, priority: 0, dueDay: 0, place: gym, mode: transit)),
+        const Item(
+          id: 'gym',
+          task: Task(
+            kind: 2,
+            slots: 2,
+            priority: 0,
+            dueDay: 0,
+            place: gym,
+            mode: transit,
+          ),
+        ),
       ];
       final p = plan(items, fixed, t);
       expect(p.items.single.placed.single.start, 22);
@@ -115,10 +166,23 @@ void main() {
 
     test('a fixed rule reserves the fixed time', () {
       const key = TravelKey(office, gym, transit);
-      final t = TravelTimes(minutes: {key: 200}, rules: {key: const TravelRule(TravelPolicy.fixed, fixedMinutes: 60)});
+      final t = TravelTimes(
+        minutes: {key: 200},
+        rules: {key: const TravelRule(TravelPolicy.fixed, fixedMinutes: 60)},
+      );
       final fixed = World()..occupy(14, 8, meeting, office);
       final items = [
-        const Item(id: 'gym', task: Task(kind: 2, slots: 2, priority: 0, dueDay: 0, place: gym, mode: transit)),
+        const Item(
+          id: 'gym',
+          task: Task(
+            kind: 2,
+            slots: 2,
+            priority: 0,
+            dueDay: 0,
+            place: gym,
+            mode: transit,
+          ),
+        ),
       ];
       final p = plan(items, fixed, t);
       expect(p.items.single.placed.single.start, 24);
@@ -139,16 +203,46 @@ void main() {
     test('moving a task removes its old travel block and adds a new one', () {
       final fixed = World()..occupy(14, 8, meeting, office);
       const t = TravelTimes();
-      final first = plan([
-        const Item(id: 'gym', task: Task(kind: 2, slots: 2, priority: 0, dueDay: 0, place: gym, mode: transit)),
-      ], fixed, t);
+      final first = plan(
+        [
+          const Item(
+            id: 'gym',
+            task: Task(
+              kind: 2,
+              slots: 2,
+              priority: 0,
+              dueDay: 0,
+              place: gym,
+              mode: transit,
+            ),
+          ),
+        ],
+        fixed,
+        t,
+      );
       final before = planTravel(first, t);
-      final moved = [first.items.single.withPlaced(const [Chunk(36, 2)])];
-      final second = schedule(items: [Item(id: 'gym', task: moved.single.task, placed: const [Chunk(36, 2)], pinned: true)], fixed: fixed, chooser: const EarliestFitChooser());
+      final moved = [
+        first.items.single.withPlaced(const [Chunk(36, 2)]),
+      ];
+      final second = schedule(
+        items: [
+          Item(
+            id: 'gym',
+            task: moved.single.task,
+            placed: const [Chunk(36, 2)],
+            pinned: true,
+          ),
+        ],
+        fixed: fixed,
+        chooser: const EarliestFitChooser(),
+      );
       final after = planTravel(second, t);
       final d = diffTravel(before, after);
       expect(d.removed.map((b) => b.key), contains('event@14>gym'));
-      expect(d.added.every((b) => b.chunk.end <= 36 || b.fromId == 'gym'), isTrue);
+      expect(
+        d.added.every((b) => b.chunk.end <= 36 || b.fromId == 'gym'),
+        isTrue,
+      );
       final same = diffTravel(before, before);
       expect(same.added, isEmpty);
       expect(same.removed, isEmpty);
@@ -160,15 +254,22 @@ void main() {
       final rng = Random(seed);
       final fixed = randomEvents(rng);
       final items = randomItems(rng);
-      final t = TravelTimes(minutes: {
-        const TravelKey(home, office, transit): 40,
-        const TravelKey(office, home, transit): 40,
-        const TravelKey(office, gym, transit): 50,
-        const TravelKey(gym, office, transit): 50,
-        const TravelKey(home, other, transit): 75,
-        const TravelKey(other, home, transit): 75,
-      });
-      final p = schedule(items: items, fixed: fixed, chooser: const EarliestFitChooser(), options: Options(travel: t));
+      final t = TravelTimes(
+        minutes: {
+          const TravelKey(home, office, transit): 40,
+          const TravelKey(office, home, transit): 40,
+          const TravelKey(office, gym, transit): 50,
+          const TravelKey(gym, office, transit): 50,
+          const TravelKey(home, other, transit): 75,
+          const TravelKey(other, home, transit): 75,
+        },
+      );
+      final p = schedule(
+        items: items,
+        fixed: fixed,
+        chooser: const EarliestFitChooser(),
+        options: Options(travel: t),
+      );
       final blocks = planTravel(p, t);
       final used = List.filled(nSlots, 0);
       for (var s = 0; s < nSlots; s++) {
@@ -179,12 +280,20 @@ void main() {
           used[s]++;
         }
       }
-      expect(used.every((n) => n <= 1), isTrue, reason: 'seed $seed: a travel block overlaps something');
+      expect(
+        used.every((n) => n <= 1),
+        isTrue,
+        reason: 'seed $seed: a travel block overlaps something',
+      );
       for (final b in blocks) {
         final fromItem = b.fromId.startsWith('event@');
         final toItem = b.toId.startsWith('event@');
         if (!(fromItem && toItem)) {
-          expect(b.infeasible, isFalse, reason: 'seed $seed: ${b.key} has no room for travel');
+          expect(
+            b.infeasible,
+            isFalse,
+            reason: 'seed $seed: ${b.key} has no room for travel',
+          );
         }
       }
     }

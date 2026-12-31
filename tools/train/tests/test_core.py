@@ -2,7 +2,15 @@ import numpy as np
 
 from sequencer_train import dataset, features
 from sequencer_train.model import LinearScorer
-from sequencer_train.sim import SLEEP, SLOTS_PER_DAY, TRAVEL, WAKE, Task, candidate_starts, random_events
+from sequencer_train.sim import (
+    SLEEP,
+    SLOTS_PER_DAY,
+    TRAVEL,
+    WAKE,
+    Task,
+    candidate_starts,
+    random_events,
+)
 
 
 def test_candidates_respect_busy_and_waking_hours():

@@ -6,7 +6,9 @@ import 'package:test/test.dart';
 void main() {
   group('standard todo.txt', () {
     test('priority, contexts and projects', () {
-      final t = TodoTask.parse('(B) Schedule Goodwill pickup +GarageSale @phone');
+      final t = TodoTask.parse(
+        '(B) Schedule Goodwill pickup +GarageSale @phone',
+      );
       expect(t.priority, 'B');
       expect(t.text, 'Schedule Goodwill pickup');
       expect(t.projects, ['GarageSale']);
@@ -21,18 +23,29 @@ void main() {
       expect(t.text, 'Call Mom');
     });
 
-    test('completed lines carry the completion date, then the creation date', () {
-      final t = TodoTask.parse("x 2011-03-02 2011-03-01 Review Tim's pull request +TodoTxtTouch @github");
-      expect(t.done, isTrue);
-      expect(t.completed, const LocalDate(2011, 3, 2));
-      expect(t.created, const LocalDate(2011, 3, 1));
-      expect(t.priority, isNull);
-      expect(TodoTask.parse('x 2011-03-03 Call Mom').completed, const LocalDate(2011, 3, 3));
-    });
+    test(
+      'completed lines carry the completion date, then the creation date',
+      () {
+        final t = TodoTask.parse(
+          "x 2011-03-02 2011-03-01 Review Tim's pull request +TodoTxtTouch @github",
+        );
+        expect(t.done, isTrue);
+        expect(t.completed, const LocalDate(2011, 3, 2));
+        expect(t.created, const LocalDate(2011, 3, 1));
+        expect(t.priority, isNull);
+        expect(
+          TodoTask.parse('x 2011-03-03 Call Mom').completed,
+          const LocalDate(2011, 3, 3),
+        );
+      },
+    );
 
     test('things that look like a priority or completion but are not', () {
       expect(TodoTask.parse('(a) lowercase').priority, isNull);
-      expect(TodoTask.parse('Really gotta call Mom (A) @phone').priority, isNull);
+      expect(
+        TodoTask.parse('Really gotta call Mom (A) @phone').priority,
+        isNull,
+      );
       expect(TodoTask.parse('(A)no space').priority, isNull);
       expect(TodoTask.parse('xylophone lesson').done, isFalse);
       expect(TodoTask.parse('x').done, isFalse);
@@ -41,7 +54,9 @@ void main() {
     });
 
     test('a url or a time is text, not a tag', () {
-      final t = TodoTask.parse('Read http://example.com at 10:30 and mail@example.com');
+      final t = TodoTask.parse(
+        'Read http://example.com at 10:30 and mail@example.com',
+      );
       expect(t.tokens.where((x) => x.kind == TokenKind.tag), isEmpty);
       expect(t.contexts, isEmpty);
     });
@@ -83,7 +98,14 @@ void main() {
       expect(parseWindow('09:00-13:00'), (540, 780));
       expect(parseWindow('7:30-8:00'), (450, 480));
       expect(parseWindow('22:00-24:00'), (1320, 1440));
-      for (final bad in ['13:00-09:00', '09:00-09:00', '25:00-26:00', '09:60-10:00', '9-13', '09:00']) {
+      for (final bad in [
+        '13:00-09:00',
+        '09:00-09:00',
+        '25:00-26:00',
+        '09:60-10:00',
+        '9-13',
+        '09:00',
+      ]) {
         expect(parseWindow(bad), isNull, reason: bad);
       }
     });
@@ -96,14 +118,18 @@ void main() {
     });
 
     test('bad values become warnings and the task is still readable', () {
-      final b = TodoTask.parse('Pay rent dur:soon due:2026-02-30 win:late by:rocket split:maybe own:me loc:"" ');
+      final b = TodoTask.parse(
+        'Pay rent dur:soon due:2026-02-30 win:late by:rocket split:maybe own:me loc:"" ',
+      );
       expect(b.durationMinutes, isNull);
       expect(b.due, isNull);
       expect(b.window, isNull);
       expect(b.mode, isNull);
       expect(b.split, isNull);
-      expect(b.warnings.map((w) => w.token.split(':').first),
-          containsAll(['dur', 'due', 'win', 'by', 'split', 'own']));
+      expect(
+        b.warnings.map((w) => w.token.split(':').first),
+        containsAll(['dur', 'due', 'win', 'by', 'split', 'own']),
+      );
       expect(b.text, 'Pay rent');
     });
 
@@ -140,18 +166,48 @@ void main() {
     });
 
     test('extra spaces collapse to one', () {
-      expect(TodoTask.parse('  (A)   Call   Mom   @phone  ').toLine(), '(A) Call Mom @phone');
+      expect(
+        TodoTask.parse('  (A)   Call   Mom   @phone  ').toLine(),
+        '(A) Call Mom @phone',
+      );
     });
 
     test('parse, write, parse is stable on random lines', () {
       final rng = Random(1);
       const words = [
-        '(A)', '(b)', 'x', '2026-12-30', '2026-02-31', '+work', '@deep', 'dur:2h', 'dur:x', 'due:2026-01-02',
-        'win:09:00-10:00', 'loc:"a b"', 'loc:gym', 'by:walk', 'own:seq', 'id:1', 'http://a.b', '10:30', 'hello',
-        'wörld', '"', 'k:"v', '+', '@', ':', 'a:b:c', 'dur:',
+        '(A)',
+        '(b)',
+        'x',
+        '2026-12-30',
+        '2026-02-31',
+        '+work',
+        '@deep',
+        'dur:2h',
+        'dur:x',
+        'due:2026-01-02',
+        'win:09:00-10:00',
+        'loc:"a b"',
+        'loc:gym',
+        'by:walk',
+        'own:seq',
+        'id:1',
+        'http://a.b',
+        '10:30',
+        'hello',
+        'wörld',
+        '"',
+        'k:"v',
+        '+',
+        '@',
+        ':',
+        'a:b:c',
+        'dur:',
       ];
       for (var n = 0; n < 2000; n++) {
-        final line = [for (var i = rng.nextInt(9); i > 0; i--) words[rng.nextInt(words.length)]].join(rng.nextBool() ? ' ' : '  ');
+        final line = [
+          for (var i = rng.nextInt(9); i > 0; i--)
+            words[rng.nextInt(words.length)],
+        ].join(rng.nextBool() ? ' ' : '  ');
         final once = TodoTask.parse(line);
         final twice = TodoTask.parse(once.toLine());
         expect(twice.toLine(), once.toLine(), reason: 'line: "$line"');
@@ -163,7 +219,9 @@ void main() {
     test('arbitrary text never throws', () {
       final rng = Random(2);
       for (var n = 0; n < 3000; n++) {
-        final s = String.fromCharCodes([for (var i = rng.nextInt(60); i > 0; i--) rng.nextInt(0x2fff)]);
+        final s = String.fromCharCodes([
+          for (var i = rng.nextInt(60); i > 0; i--) rng.nextInt(0x2fff),
+        ]);
         final t = TodoTask.parse(s);
         t.warnings;
         t.durationMinutes;
@@ -184,9 +242,15 @@ void main() {
     });
 
     test('withTag quotes values with spaces and strips quote characters', () {
-      expect(TodoTask.parse('T').withTag('loc', '12 Elm St').toLine(), 'T loc:"12 Elm St"');
+      expect(
+        TodoTask.parse('T').withTag('loc', '12 Elm St').toLine(),
+        'T loc:"12 Elm St"',
+      );
       expect(TodoTask.parse('T').withTag('loc', 'say "hi"').place, "say 'hi'");
-      expect(TodoTask.parse('T').withTag('loc', '12 Elm St').place, '12 Elm St');
+      expect(
+        TodoTask.parse('T').withTag('loc', '12 Elm St').place,
+        '12 Elm St',
+      );
     });
 
     test('withoutTag removes every copy', () {
@@ -236,7 +300,9 @@ void main() {
 
     test('a full line', () {
       final m = toTask(
-        TodoTask.parse('(A) Report @deep dur:6h due:2026-12-30 win:09:00-13:00 loc:office by:drive'),
+        TodoTask.parse(
+          '(A) Report @deep dur:6h due:2026-12-30 win:09:00-13:00 loc:office by:drive',
+        ),
         config,
       );
       final t = m.task!;
@@ -251,7 +317,8 @@ void main() {
     });
 
     test('durations round up to whole 25 minute slots', () {
-      int slots(String d) => toTask(TodoTask.parse('T dur:$d'), config).task!.slots;
+      int slots(String d) =>
+          toTask(TodoTask.parse('T dur:$d'), config).task!.slots;
       expect(slots('25m'), 1);
       expect(slots('26m'), 2);
       expect(slots('1h'), 3);
@@ -262,13 +329,17 @@ void main() {
       expect(toTask(TodoTask.parse('T dur:1h loc:gym'), config).task!.place, 2);
       expect(toTask(TodoTask.parse('T dur:1h @work'), config).task!.place, 1);
       expect(toTask(TodoTask.parse('T dur:1h'), config).task!.place, 0);
-      final unknown = toTask(TodoTask.parse('T dur:1h loc:"12 Elm St"'), config);
+      final unknown = toTask(
+        TodoTask.parse('T dur:1h loc:"12 Elm St"'),
+        config,
+      );
       expect(unknown.task!.place, 0);
       expect(unknown.problems.single, contains('geocoding'));
     });
 
     test('due day is clamped to the planning week', () {
-      int day(String due) => toTask(TodoTask.parse('T dur:1h due:$due'), config).task!.dueDay;
+      int day(String due) =>
+          toTask(TodoTask.parse('T dur:1h due:$due'), config).task!.dueDay;
       expect(day('2026-12-20'), 0);
       expect(day('2026-12-23'), 2);
       expect(day('2027-03-01'), 6);
@@ -277,13 +348,23 @@ void main() {
 
     test('lines that cannot be scheduled say why', () {
       expect(toTask(TodoTask.parse('No duration'), config).task, isNull);
-      expect(toTask(TodoTask.parse('T dur:soon'), config).problems.single, contains('not a valid'));
-      expect(toTask(TodoTask.parse('x 2026-12-01 T dur:1h'), config).task, isNull);
+      expect(
+        toTask(TodoTask.parse('T dur:soon'), config).problems.single,
+        contains('not a valid'),
+      );
+      expect(
+        toTask(TodoTask.parse('x 2026-12-01 T dur:1h'), config).task,
+        isNull,
+      );
     });
 
     test('priorities map to levels', () {
-      int p(String line) => toTask(TodoTask.parse('$line dur:1h'), config).task!.priority;
-      expect([p('(A) T'), p('(B) T'), p('(C) T'), p('(M) T'), p('T')], [0, 1, 2, 2, 2]);
+      int p(String line) =>
+          toTask(TodoTask.parse('$line dur:1h'), config).task!.priority;
+      expect(
+        [p('(A) T'), p('(B) T'), p('(C) T'), p('(M) T'), p('T')],
+        [0, 1, 2, 2, 2],
+      );
     });
   });
 }

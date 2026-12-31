@@ -13,12 +13,16 @@ import 'calendar_gateway.dart';
 /// token to each request, for example one from `googleapis_auth`.
 class GoogleCalendarGateway implements CalendarGateway {
   // ignore: prefer_initializing_formals
-  GoogleCalendarGateway(this._client, {String base = 'https://www.googleapis.com/calendar/v3'}) : _base = base;
+  GoogleCalendarGateway(
+    this._client, {
+    this._base = 'https://www.googleapis.com/calendar/v3',
+  });
 
   final http.Client _client;
   final String _base;
 
-  Uri _uri(String path, [Map<String, String>? query]) => Uri.parse('$_base$path').replace(queryParameters: query);
+  Uri _uri(String path, [Map<String, String>? query]) =>
+      Uri.parse('$_base$path').replace(queryParameters: query);
 
   static String _enc(String s) => Uri.encodeComponent(s);
 
@@ -41,14 +45,22 @@ class GoogleCalendarGateway implements CalendarGateway {
     final out = <RemoteCalendar>[];
     String? page;
     do {
-      final r = await _client.get(_uri('/users/me/calendarList', {
-        'minAccessRole': 'reader',
-        'pageToken': ?page,
-      }));
+      final r = await _client.get(
+        _uri('/users/me/calendarList', {
+          'minAccessRole': 'reader',
+          'pageToken': ?page,
+        }),
+      );
       final j = await _json(r);
       for (final c in (j['items'] as List? ?? const [])) {
         final m = c as Map<String, dynamic>;
-        out.add(RemoteCalendar(m['id'] as String, (m['summary'] as String?) ?? '', primary: m['primary'] == true));
+        out.add(
+          RemoteCalendar(
+            m['id'] as String,
+            (m['summary'] as String?) ?? '',
+            primary: m['primary'] == true,
+          ),
+        );
       }
       page = j['nextPageToken'] as String?;
     } while (page != null);
@@ -63,18 +75,25 @@ class GoogleCalendarGateway implements CalendarGateway {
     DateTime? timeMax,
     String? pageToken,
   }) async {
-    final r = await _client.get(_uri('/calendars/${_enc(calendarId)}/events', {
-      'singleEvents': 'true',
-      'maxResults': '250',
-      'syncToken': ?syncToken,
-      if (syncToken == null && timeMin != null) 'timeMin': timeMin.toUtc().toIso8601String(),
-      if (syncToken == null && timeMax != null) 'timeMax': timeMax.toUtc().toIso8601String(),
-      'pageToken': ?pageToken,
-    }));
+    final r = await _client.get(
+      _uri('/calendars/${_enc(calendarId)}/events', {
+        'singleEvents': 'true',
+        'maxResults': '250',
+        'syncToken': ?syncToken,
+        if (syncToken == null && timeMin != null)
+          'timeMin': timeMin.toUtc().toIso8601String(),
+        if (syncToken == null && timeMax != null)
+          'timeMax': timeMax.toUtc().toIso8601String(),
+        'pageToken': ?pageToken,
+      }),
+    );
     if (r.statusCode == 410) throw const SyncTokenExpired();
     final j = await _json(r);
     return EventPage(
-      [for (final e in (j['items'] as List? ?? const [])) parseEvent(calendarId, e as Map<String, dynamic>)],
+      [
+        for (final e in (j['items'] as List? ?? const []))
+          parseEvent(calendarId, e as Map<String, dynamic>),
+      ],
       nextPageToken: j['nextPageToken'] as String?,
       nextSyncToken: j['nextSyncToken'] as String?,
     );
@@ -91,7 +110,12 @@ class GoogleCalendarGateway implements CalendarGateway {
   }
 
   @override
-  Future<RemoteEvent> update(String calendarId, String eventId, EventDraft draft, {String? ifMatchEtag}) async {
+  Future<RemoteEvent> update(
+    String calendarId,
+    String eventId,
+    EventDraft draft, {
+    String? ifMatchEtag,
+  }) async {
     final r = await _client.put(
       _uri('/calendars/${_enc(calendarId)}/events/${_enc(eventId)}'),
       headers: {'content-type': 'application/json', 'if-match': ?ifMatchEtag},
@@ -102,21 +126,27 @@ class GoogleCalendarGateway implements CalendarGateway {
 
   @override
   Future<void> delete(String calendarId, String eventId) async {
-    final r = await _client.delete(_uri('/calendars/${_enc(calendarId)}/events/${_enc(eventId)}'));
-    if (r.statusCode == 404 || r.statusCode == 410) throw EventNotFound(eventId);
-    if (r.statusCode < 200 || r.statusCode >= 300) throw CalendarException(r.statusCode, r.body);
+    final r = await _client.delete(
+      _uri('/calendars/${_enc(calendarId)}/events/${_enc(eventId)}'),
+    );
+    if (r.statusCode == 404 || r.statusCode == 410) {
+      throw EventNotFound(eventId);
+    }
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw CalendarException(r.statusCode, r.body);
+    }
   }
 
   /// The JSON body for an event.
   static Map<String, dynamic> encodeDraft(EventDraft d) => {
-        'summary': d.title,
-        'description': d.description,
-        'location': ?d.location,
-        'start': {'dateTime': d.start.toUtc().toIso8601String()},
-        'end': {'dateTime': d.end.toUtc().toIso8601String()},
-        'reminders': {'useDefault': false},
-        'extendedProperties': {'private': d.privateProps},
-      };
+    'summary': d.title,
+    'description': d.description,
+    'location': ?d.location,
+    'start': {'dateTime': d.start.toUtc().toIso8601String()},
+    'end': {'dateTime': d.end.toUtc().toIso8601String()},
+    'reminders': {'useDefault': false},
+    'extendedProperties': {'private': d.privateProps},
+  };
 
   /// Reads an event resource. A cancelled event may carry only an id.
   static RemoteEvent parseEvent(String calendarId, Map<String, dynamic> j) {
@@ -130,7 +160,10 @@ class GoogleCalendarGateway implements CalendarGateway {
 
     final start = time(j['start']);
     final end = time(j['end']);
-    final props = ((j['extendedProperties'] as Map<String, dynamic>?)?['private'] as Map<String, dynamic>?) ?? const {};
+    final props =
+        ((j['extendedProperties'] as Map<String, dynamic>?)?['private']
+            as Map<String, dynamic>?) ??
+        const {};
     return RemoteEvent(
       id: j['id'] as String,
       calendarId: calendarId,
@@ -140,7 +173,8 @@ class GoogleCalendarGateway implements CalendarGateway {
       description: j['description'] as String?,
       location: j['location'] as String?,
       etag: j['etag'] as String?,
-      allDay: (j['start'] as Map<String, dynamic>?)?.containsKey('date') ?? false,
+      allDay:
+          (j['start'] as Map<String, dynamic>?)?.containsKey('date') ?? false,
       cancelled: j['status'] == 'cancelled',
       privateProps: {for (final e in props.entries) e.key: '${e.value}'},
     );

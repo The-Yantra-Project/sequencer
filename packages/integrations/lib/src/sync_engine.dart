@@ -47,13 +47,13 @@ class SyncReport {
 /// as a task and takes over its time.
 class SyncEngine {
   SyncEngine(this._db, this._gateway)
-      : _events = EventsRepository(_db),
-        _tasks = TasksRepository(_db),
-        _placements = PlacementsRepository(_db),
-        _travel = TravelRepository(_db),
-        _settings = SettingsRepository(_db),
-        _sync = SyncStateRepository(_db),
-        _moves = UserMovesRepository(_db);
+    : _events = EventsRepository(_db),
+      _tasks = TasksRepository(_db),
+      _placements = PlacementsRepository(_db),
+      _travel = TravelRepository(_db),
+      _settings = SettingsRepository(_db),
+      _sync = SyncStateRepository(_db),
+      _moves = UserMovesRepository(_db);
 
   final SequencerDatabase _db;
   final CalendarGateway _gateway;
@@ -69,7 +69,8 @@ class SyncEngine {
   static const Duration lookBack = Duration(days: 30);
   static const Duration lookAhead = Duration(days: 120);
 
-  Future<SyncReport> sync({required DateTime now}) async => SyncReport(await pull(now: now), await push(now: now));
+  Future<SyncReport> sync({required DateTime now}) async =>
+      SyncReport(await pull(now: now), await push(now: now));
 
   String _resolve(String id, List<RemoteCalendar> calendars) {
     if (id != 'primary') return id;
@@ -100,7 +101,12 @@ class SyncEngine {
     return report;
   }
 
-  Future<void> _pullCalendar(String calendarId, String writeId, DateTime now, PullReport report) async {
+  Future<void> _pullCalendar(
+    String calendarId,
+    String writeId,
+    DateTime now,
+    PullReport report,
+  ) async {
     var token = (await _sync.get(calendarId))?.syncToken;
     var full = token == null;
     late List<RemoteEvent> events;
@@ -140,7 +146,11 @@ class SyncEngine {
         final from = now.subtract(lookBack);
         final to = now.add(lookAhead);
         for (final row in await _events.forCalendar(calendarId)) {
-          if (seen.contains(row.id) || row.endAt.isBefore(from) || row.startAt.isAfter(to)) continue;
+          if (seen.contains(row.id) ||
+              row.endAt.isBefore(from) ||
+              row.startAt.isAfter(to)) {
+            continue;
+          }
           await _remoteDeleted(row.id, calendarId, report);
         }
       }
@@ -152,10 +162,17 @@ class SyncEngine {
     });
   }
 
-  Future<void> _apply(RemoteEvent e, String writeId, DateTime now, PullReport report) async {
+  Future<void> _apply(
+    RemoteEvent e,
+    String writeId,
+    DateTime now,
+    PullReport report,
+  ) async {
     if (e.cancelled) return _remoteDeleted(e.id, e.calendarId, report);
     if (isOwnedByApp(e) && !e.allDay) return _applyOwned(e, report, now);
-    if (e.calendarId == writeId && !e.allDay && await _adopt(e, now, report)) return;
+    if (e.calendarId == writeId && !e.allDay && await _adopt(e, now, report)) {
+      return;
+    }
     await _events.upsertAll([
       EventInput(
         id: e.id,
@@ -169,7 +186,11 @@ class SyncEngine {
     ], now: now);
   }
 
-  Future<void> _applyOwned(RemoteEvent e, PullReport report, DateTime now) async {
+  Future<void> _applyOwned(
+    RemoteEvent e,
+    PullReport report,
+    DateTime now,
+  ) async {
     final kind = e.privateProps[kindProp];
     final taskId = e.privateProps[taskProp];
     final stored = await _events.byId(e.id, e.calendarId);
@@ -189,12 +210,17 @@ class SyncEngine {
     if (kind != 'task') return;
     final p = await _placements.byEventId(e.id);
     if (p == null) return;
-    final differs = !p.startAt.isAtSameMomentAs(e.start) || !p.endAt.isAtSameMomentAs(e.end);
+    final differs =
+        !p.startAt.isAtSameMomentAs(e.start) ||
+        !p.endAt.isAtSameMomentAs(e.end);
     if (!differs) return;
 
     // The calendar only counts as changed when it differs from what it showed
     // last time. Otherwise the app moved the block and has not written it yet.
-    final remoteChanged = stored != null && (!stored.startAt.isAtSameMomentAs(e.start) || !stored.endAt.isAtSameMomentAs(e.end));
+    final remoteChanged =
+        stored != null &&
+        (!stored.startAt.isAtSameMomentAs(e.start) ||
+            !stored.endAt.isAtSameMomentAs(e.end));
     if (stored != null && !remoteChanged) return;
 
     final slots = slotsFor(e.start, e.end);
@@ -217,14 +243,25 @@ class SyncEngine {
     var task = await _tasks.get(p.taskId);
     if (task != null && slots != p.slots) {
       final live = (await _placements.forTask(p.taskId)).where(
-        (r) => r.state == PlacementState.scheduled || r.state == PlacementState.proposed,
+        (r) =>
+            r.state == PlacementState.scheduled ||
+            r.state == PlacementState.proposed,
       );
       final total = live.fold<int>(0, (a, r) => a + r.slots);
-      task = await _tasks.update(p.taskId, task.todo.withTag('dur', '${total * workMin}m').toLine());
+      task = await _tasks.update(
+        p.taskId,
+        task.todo.withTag('dur', '${total * workMin}m').toLine(),
+      );
       report.resizedByUser++;
     }
     final updated = (await _placements.byEventId(e.id))!;
-    if (task != null) await _events.setSig(e.id, e.calendarId, signature(taskDraft(task.todo, updated)));
+    if (task != null) {
+      await _events.setSig(
+        e.id,
+        e.calendarId,
+        signature(taskDraft(task.todo, updated)),
+      );
+    }
   }
 
   /// Makes a task of an event whose description holds a todo.txt line.
@@ -233,19 +270,25 @@ class SyncEngine {
     final line = adoptableLine(e.description);
     if (line == null) return false;
     final todo = line.withTag('own', 'seq');
-    final slots = ((line.durationMinutes! + workMin - 1) ~/ workMin).clamp(1, nSlots);
+    final slots = ((line.durationMinutes! + workMin - 1) ~/ workMin).clamp(
+      1,
+      nSlots,
+    );
     final stored = await _tasks.add(todo.toLine(), now: now);
-    await _placements.apply([
-      PlacementInput(
-        taskId: stored.id,
-        chunkIdx: 0,
-        chunkCount: 1,
-        startAt: e.start,
-        endAt: e.start.add(Duration(minutes: slots * slotMin)),
-        slots: slots,
-        eventId: e.id,
-      ),
-    ], replacing: [stored.id]);
+    await _placements.apply(
+      [
+        PlacementInput(
+          taskId: stored.id,
+          chunkIdx: 0,
+          chunkCount: 1,
+          startAt: e.start,
+          endAt: e.start.add(Duration(minutes: slots * slotMin)),
+          slots: slots,
+          eventId: e.id,
+        ),
+      ],
+      replacing: [stored.id],
+    );
     await _events.upsertAll([
       EventInput(
         id: e.id,
@@ -273,13 +316,19 @@ class SyncEngine {
   }
 
   /// An event was deleted on the calendar.
-  Future<void> _remoteDeleted(String eventId, String calendarId, PullReport report) async {
+  Future<void> _remoteDeleted(
+    String eventId,
+    String calendarId,
+    PullReport report,
+  ) async {
     final row = await _events.byId(eventId, calendarId);
     if (row != null && row.ownership == Ownership.owned) {
       final p = await _placements.byEventId(eventId);
       if (p != null) {
         final task = await _tasks.get(p.taskId);
-        if (task != null && task.row.status == TaskStatus.open && p.state != PlacementState.done) {
+        if (task != null &&
+            task.row.status == TaskStatus.open &&
+            p.state != PlacementState.done) {
           await _placements.deleteById(p.id);
           report.dropped++;
         } else {
@@ -306,9 +355,12 @@ class SyncEngine {
     }) async {
       final sig = signature(draft);
       try {
-        EventRow? row = eventId == null ? null : await _events.byId(eventId, cal);
+        EventRow? row = eventId == null
+            ? null
+            : await _events.byId(eventId, cal);
         if (eventId != null && row != null) {
-          final same = row.contentSig == sig &&
+          final same =
+              row.contentSig == sig &&
               row.startAt.isAtSameMomentAs(draft.start) &&
               row.endAt.isAtSameMomentAs(draft.end);
           if (same) return;
@@ -319,7 +371,12 @@ class SyncEngine {
           saved = await _gateway.insert(cal, draft);
         } else {
           try {
-            saved = await _gateway.update(cal, eventId, draft, ifMatchEtag: row?.etag);
+            saved = await _gateway.update(
+              cal,
+              eventId,
+              draft,
+              ifMatchEtag: row?.etag,
+            );
           } on EventNotFound {
             saved = await _gateway.insert(cal, draft);
             created = true;
@@ -356,14 +413,21 @@ class SyncEngine {
       await write(
         eventId: p.eventId,
         draft: taskDraft(task.todo, p),
-        record: (id) => id == p.eventId ? Future.value() : _placements.setEventId(p.id, id),
+        record: (id) =>
+            id == p.eventId ? Future.value() : _placements.setEventId(p.id, id),
       );
     }
     for (final b in await _travel.blocks()) {
       await write(
         eventId: b.eventId,
-        draft: travelDraft(b, fromName: names[b.fromKey], toName: names[b.toKey]),
-        record: (id) => id == b.eventId ? Future.value() : _travel.setBlockEventId(b.id, id),
+        draft: travelDraft(
+          b,
+          fromName: names[b.fromKey],
+          toName: names[b.toKey],
+        ),
+        record: (id) => id == b.eventId
+            ? Future.value()
+            : _travel.setBlockEventId(b.id, id),
       );
     }
 

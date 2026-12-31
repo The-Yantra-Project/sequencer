@@ -31,7 +31,8 @@ class ApplyReport {
   final int travelRemoved;
 
   /// True when the calendar needs writes.
-  bool get changedAnything => placed + split + moved + pushed + travelAdded + travelRemoved > 0;
+  bool get changedAnything =>
+      placed + split + moved + pushed + travelAdded + travelRemoved > 0;
 }
 
 /// Thrown when a plan is applied while long trips still need an answer.
@@ -41,7 +42,8 @@ class PlanBlockedException implements Exception {
   final List<TravelKey> pending;
 
   @override
-  String toString() => 'The plan cannot be applied until ${pending.length} long trip(s) are answered';
+  String toString() =>
+      'The plan cannot be applied until ${pending.length} long trip(s) are answered';
 }
 
 /// Where the rejection-based switch stands.
@@ -80,16 +82,16 @@ class PlanningService {
     this.zone = const DeviceZone(),
     this.shippedWeightsJson,
     Random? random,
-  })  : _random = random ?? Random.secure(),
-        _tasks = TasksRepository(_db),
-        _placements = PlacementsRepository(_db),
-        _events = EventsRepository(_db),
-        _settings = SettingsRepository(_db),
-        _travel = TravelRepository(_db),
-        _scorer = ScorerRepository(_db),
-        _decisions = DecisionsRepository(_db),
-        _state = AppStateRepository(_db),
-        _loader = TravelLoader(_db);
+  }) : _random = random ?? Random.secure(),
+       _tasks = TasksRepository(_db),
+       _placements = PlacementsRepository(_db),
+       _events = EventsRepository(_db),
+       _settings = SettingsRepository(_db),
+       _travel = TravelRepository(_db),
+       _scorer = ScorerRepository(_db),
+       _decisions = DecisionsRepository(_db),
+       _state = AppStateRepository(_db),
+       _loader = TravelLoader(_db);
 
   final SequencerDatabase _db;
   final ZoneClock zone;
@@ -119,28 +121,31 @@ class PlanningService {
 
   /// Records the user's answer for a long trip, so planning no longer waits
   /// on it. [key] numbers places as the settings list them.
-  Future<void> answerTravel(TravelKey key, TravelPolicy policy, {int fixedMinutes = 0}) async {
+  Future<void> answerTravel(
+    TravelKey key,
+    TravelPolicy policy, {
+    int fixedMinutes = 0,
+  }) async {
     final settings = (await _settings.load()).settings;
     final places = await PlacesRepository(_db).all();
     int? idOf(int index) {
       if (index < 0 || index >= settings.places.length) return null;
-      return places.where((p) => p.name == settings.places[index].name).firstOrNull?.id;
+      return places
+          .where((p) => p.name == settings.places[index].name)
+          .firstOrNull
+          ?.id;
     }
 
     final from = idOf(key.from);
     final to = idOf(key.to);
-    if (from == null || to == null) throw ArgumentError('That trip names a place that is not saved yet');
-    await _travel.setRule(
-      from,
-      to,
-      key.mode,
-      switch (policy) {
-        TravelPolicy.full => TravelPolicyKind.full,
-        TravelPolicy.fixed => TravelPolicyKind.fixed,
-        TravelPolicy.none => TravelPolicyKind.none,
-      },
-      fixedMinutes: fixedMinutes,
-    );
+    if (from == null || to == null) {
+      throw ArgumentError('That trip names a place that is not saved yet');
+    }
+    await _travel.setRule(from, to, key.mode, switch (policy) {
+      TravelPolicy.full => TravelPolicyKind.full,
+      TravelPolicy.fixed => TravelPolicyKind.fixed,
+      TravelPolicy.none => TravelPolicyKind.none,
+    }, fixedMinutes: fixedMinutes);
   }
 
   static const _weekStartDay = {'monday': 1, 'saturday': 6, 'sunday': 7};
@@ -152,7 +157,8 @@ class PlanningService {
     return today.addDays(-((today.weekday - first + 7) % 7));
   }
 
-  String _newId() => List.generate(8, (_) => _random.nextInt(16).toRadixString(16)).join();
+  String _newId() =>
+      List.generate(8, (_) => _random.nextInt(16).toRadixString(16)).join();
 
   /// Whether the model is switched off for rejections, and when it will be
   /// tried again.
@@ -165,12 +171,18 @@ class PlanningService {
     final s = settings ?? (await _settings.load()).settings;
     final since = await _state.getTime(gateKey);
     final rate = await _decisions.acceptRate(s.rejectionWindow, since: since);
-    final watching = s.mode == SchedulerMode.decisionModel && s.switchBackOnRejection;
-    final tripped = watching && rate.total >= s.rejectionWindow && (1 - rate.rate!) > s.rejectionLimit;
+    final watching =
+        s.mode == SchedulerMode.decisionModel && s.switchBackOnRejection;
+    final tripped =
+        watching &&
+        rate.total >= s.rejectionWindow &&
+        (1 - rate.rate!) > s.rejectionLimit;
     DateTime? retryAt;
     if (tripped && s.retryModelAfterDays > 0) {
       final last = await _decisions.latestModelDecision();
-      if (last != null) retryAt = last.add(Duration(days: s.retryModelAfterDays));
+      if (last != null) {
+        retryAt = last.add(Duration(days: s.retryModelAfterDays));
+      }
     }
     return GateStatus(
       switchedOff: tripped && (retryAt == null || now.isBefore(retryAt)),
@@ -186,13 +198,22 @@ class PlanningService {
   /// count, and it takes a full window of new ones to switch it off again.
   Future<void> tryModelAgain(DateTime now) => _state.setTime(gateKey, now);
 
-  Future<(SlotChooser, ChooserUsed)> _chooser(Settings settings, DateTime now) async {
-    if (settings.mode == SchedulerMode.algorithm) return (const EarliestFitChooser(), ChooserUsed.algorithm);
+  Future<(SlotChooser, ChooserUsed)> _chooser(
+    Settings settings,
+    DateTime now,
+  ) async {
+    if (settings.mode == SchedulerMode.algorithm) {
+      return (const EarliestFitChooser(), ChooserUsed.algorithm);
+    }
     final gate = await gateStatus(now, settings: settings);
-    if (gate.switchedOff) return (const EarliestFitChooser(), ChooserUsed.algorithmAfterRejections);
+    if (gate.switchedOff) {
+      return (const EarliestFitChooser(), ChooserUsed.algorithmAfterRejections);
+    }
     if (gate.retryDue) await tryModelAgain(now);
     final json = await _scorer.loadWeights() ?? shippedWeightsJson;
-    if (json == null) return (const EarliestFitChooser(), ChooserUsed.algorithm);
+    if (json == null) {
+      return (const EarliestFitChooser(), ChooserUsed.algorithm);
+    }
     try {
       return (ModelChooser(LinearScorer.fromJson(json)), ChooserUsed.model);
     } on FormatException {
@@ -211,8 +232,14 @@ class PlanningService {
     LocalDate? weekStart,
     Set<String> kept = const {},
     Set<String> excluded = const {},
-  }) async =>
-      planWeek(await buildInput(now: now, weekStart: weekStart, kept: kept, excluded: excluded));
+  }) async => planWeek(
+    await buildInput(
+      now: now,
+      weekStart: weekStart,
+      kept: kept,
+      excluded: excluded,
+    ),
+  );
 
   /// Reads everything a plan for the week needs, and marks blocks that ended
   /// before [now] as missed.

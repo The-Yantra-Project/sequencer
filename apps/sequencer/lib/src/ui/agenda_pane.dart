@@ -109,22 +109,25 @@ class _AgendaPaneState extends State<AgendaPane> {
                               child: Text(
                                 '${dayLabel(date)}${isToday ? ' · today' : ''}',
                                 overflow: TextOverflow.ellipsis,
-                                style: displayFont(
-                                  size: 12,
-                                  weight: FontWeight.w700,
-                                ).copyWith(
-                                  color: isToday
-                                      ? (dark
-                                            ? const Color(0xFF72C7B0)
-                                            : const Color(0xFF095548))
-                                      : (dark
-                                            ? const Color(0xFF94A3B8)
-                                            : const Color(0xFF475569)),
-                                ),
+                                style:
+                                    displayFont(
+                                      size: 12,
+                                      weight: FontWeight.w700,
+                                    ).copyWith(
+                                      color: isToday
+                                          ? (dark
+                                                ? const Color(0xFF72C7B0)
+                                                : const Color(0xFF095548))
+                                          : (dark
+                                                ? const Color(0xFF94A3B8)
+                                                : const Color(0xFF475569)),
+                                    ),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Expanded(child: Container(height: 1, color: divider)),
+                            Expanded(
+                              child: Container(height: 1, color: divider),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),

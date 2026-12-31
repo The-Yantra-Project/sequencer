@@ -59,8 +59,10 @@ class PlacesPage extends StatelessWidget {
                 children: [
                   Text(
                     'Places & Travel',
-                    style: displayFont(size: 16, weight: FontWeight.w700)
-                        .copyWith(color: scheme.onSurface),
+                    style: displayFont(
+                      size: 16,
+                      weight: FontWeight.w700,
+                    ).copyWith(color: scheme.onSurface),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -160,9 +162,10 @@ class PlacesPage extends StatelessWidget {
                                 s.places[i].contexts
                                     .map((x) => '@$x')
                                     .join(' '),
-                                style: mono(context, size: 10.5).copyWith(
-                                  color: dark ? indigo300 : indigo700,
-                                ),
+                                style: mono(
+                                  context,
+                                  size: 10.5,
+                                ).copyWith(color: dark ? indigo300 : indigo700),
                               ),
                             ],
                           ],
@@ -170,11 +173,7 @@ class PlacesPage extends StatelessWidget {
                       ),
                       PopupMenuButton<String>(
                         tooltip: 'More for ${s.places[i].name}',
-                        icon: Icon(
-                          Icons.more_vert,
-                          size: 18,
-                          color: slate400,
-                        ),
+                        icon: Icon(Icons.more_vert, size: 18, color: slate400),
                         onSelected: (v) {
                           if (v == 'default') {
                             final next = [...s.places];
@@ -242,12 +241,9 @@ class PlacesPage extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 switch (s.travelProvider) {
-                  TravelProvider.osm =>
-                    'Addresses are looked up and trips timed with OpenStreetMap. Only the addresses of your places are sent, never your tasks or calendar. It covers driving, walking and cycling. Public transport trips stay estimates.',
-                  TravelProvider.google =>
-                    'Addresses are looked up and trips timed with Google Maps, including public transport, using your own key. Only the addresses of your places are sent, never your tasks or calendar. Google may charge for use under your own plan.',
-                  TravelProvider.off =>
-                    'With travel times off, trips between places use rough estimates.',
+                  TravelProvider.osm => 'Addresses are looked up and trips timed with OpenStreetMap. Only the addresses of your places are sent, never your tasks or calendar. It covers driving, walking and cycling. Public transport trips stay estimates.',
+                  TravelProvider.google => 'Addresses are looked up and trips timed with Google Maps, including public transport, using your own key. Only the addresses of your places are sent, never your tasks or calendar. Google may charge for use under your own plan.',
+                  TravelProvider.off => 'With travel times off, trips between places use rough estimates.',
                 },
                 style: TextStyle(
                   color: scheme.onSurfaceVariant,
@@ -290,8 +286,7 @@ class PlacesPage extends StatelessWidget {
                 value: s.askOverMin,
                 min: 15,
                 max: 600,
-                onValid: (v) =>
-                    c.saveSettings(s.copyWith(askOverMin: v)),
+                onValid: (v) => c.saveSettings(s.copyWith(askOverMin: v)),
               ),
               if (s.travelProvider == TravelProvider.google) ...[
                 const SizedBox(height: 12),
@@ -330,8 +325,7 @@ class PlacesPage extends StatelessWidget {
                   key: ValueKey('r${s.osmRoutingUrl}'),
                   label: 'Routing server (OSRM or Valhalla)',
                   value: s.osmRoutingUrl,
-                  onValid: (v) =>
-                      c.saveSettings(s.copyWith(osmRoutingUrl: v)),
+                  onValid: (v) => c.saveSettings(s.copyWith(osmRoutingUrl: v)),
                 ),
                 const SizedBox(height: 12),
                 _UrlField(
@@ -390,15 +384,11 @@ class _ProviderButton extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: selected
-          ? spruce600
-          : (dark ? obsidian850 : paper50),
+      color: selected ? spruce600 : (dark ? obsidian850 : paper50),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: selected
-              ? spruce600
-              : (dark ? obsidian700 : paper200),
+          color: selected ? spruce600 : (dark ? obsidian700 : paper200),
         ),
       ),
       clipBehavior: Clip.antiAlias,

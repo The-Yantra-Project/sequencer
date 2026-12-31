@@ -5,7 +5,9 @@ import 'package:sequencer_core/sequencer_core.dart';
 import 'package:test/test.dart';
 
 void main() {
-  final fixtures = jsonDecode(File('test/fixtures/parity.json').readAsStringSync()) as Map<String, dynamic>;
+  final fixtures = jsonDecode(
+    File('test/fixtures/parity.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final cases = (fixtures['cases'] as List).cast<Map<String, dynamic>>();
   final learnCases = (fixtures['learn'] as List).cast<Map<String, dynamic>>();
   final weightsSource = File('test/fixtures/weights.json').readAsStringSync();
@@ -14,14 +16,21 @@ void main() {
     test('fixtures cover reschedules, dependencies and shared tasks', () {
       expect(cases.where((c) => c['origin'] != null), isNotEmpty);
       expect(cases.where((c) => c['dep_end'] != null), isNotEmpty);
-      expect(cases.where((c) => (c['task'] as Map)['shared'] == true), isNotEmpty);
+      expect(
+        cases.where((c) => (c['task'] as Map)['shared'] == true),
+        isNotEmpty,
+      );
     });
 
     test('candidate starts match', () {
       for (final c in cases) {
         final task = Task.fromJson(c['task'] as Map<String, dynamic>);
         final world = World.fromJson(c['world'] as Map<String, dynamic>);
-        final starts = candidateStarts(task, world, minStart: c['min_start'] as int);
+        final starts = candidateStarts(
+          task,
+          world,
+          minStart: c['min_start'] as int,
+        );
         expect(starts, (c['starts'] as List).cast<int>());
       }
     });
@@ -31,15 +40,24 @@ void main() {
         final task = Task.fromJson(c['task'] as Map<String, dynamic>);
         final world = World.fromJson(c['world'] as Map<String, dynamic>);
         final starts = (c['starts'] as List).cast<int>();
-        final rows = buildFeatures(task, starts, world,
-            origin: c['origin'] as int?, depEnd: c['dep_end'] as int?);
+        final rows = buildFeatures(
+          task,
+          starts,
+          world,
+          origin: c['origin'] as int?,
+          depEnd: c['dep_end'] as int?,
+        );
         final sample = (c['sample'] as List).cast<int>();
         final expected = c['features'] as List;
         for (var k = 0; k < sample.length; k++) {
           final want = (expected[k] as List).cast<num>();
           for (var j = 0; j < want.length; j++) {
-            expect(rows[sample[k]][j], closeTo(want[j].toDouble(), 1e-6),
-                reason: 'feature ${featureNames[j]} of candidate ${starts[sample[k]]}');
+            expect(
+              rows[sample[k]][j],
+              closeTo(want[j].toDouble(), 1e-6),
+              reason:
+                  'feature ${featureNames[j]} of candidate ${starts[sample[k]]}',
+            );
           }
         }
       }
@@ -51,8 +69,13 @@ void main() {
         final task = Task.fromJson(c['task'] as Map<String, dynamic>);
         final world = World.fromJson(c['world'] as Map<String, dynamic>);
         final starts = (c['starts'] as List).cast<int>();
-        final rows = buildFeatures(task, starts, world,
-            origin: c['origin'] as int?, depEnd: c['dep_end'] as int?);
+        final rows = buildFeatures(
+          task,
+          starts,
+          world,
+          origin: c['origin'] as int?,
+          depEnd: c['dep_end'] as int?,
+        );
         final got = scorer.probs(rows);
         final want = (c['probs'] as List).cast<num>();
         expect(got.length, want.length);
@@ -60,7 +83,10 @@ void main() {
           expect(got[i], closeTo(want[i].toDouble(), 1e-6));
         }
         expect(got.reduce((a, b) => a + b), closeTo(1.0, 1e-9));
-        expect(confidence(got), closeTo((c['confidence'] as num).toDouble(), 1e-6));
+        expect(
+          confidence(got),
+          closeTo((c['confidence'] as num).toDouble(), 1e-6),
+        );
       }
     });
 
@@ -84,7 +110,10 @@ void main() {
     test('rejects a weights file with a different feature set', () {
       final bad = jsonDecode(weightsSource) as Map<String, dynamic>;
       (bad['features'] as List)[0] = 'renamed';
-      expect(() => LinearScorer.fromJson(jsonEncode(bad)), throwsFormatException);
+      expect(
+        () => LinearScorer.fromJson(jsonEncode(bad)),
+        throwsFormatException,
+      );
     });
 
     test('json round trip keeps the weights', () {
